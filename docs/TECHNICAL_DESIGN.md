@@ -448,7 +448,19 @@ Runtime classes (not Resources, no scene dependencies):
     `BlockSelector` with a per-section pick (layer mix x Trait
     multipliers x depth scaling).
 
-Map seed = hash(world seed, layer id, pass number). Save the unlocked
+Built in Milestone 4b: `RouteTraitData` (`resources/traits/`),
+`LayerData` map fields (`lane_count`, `segment_length_m`,
+`allowed_traits`, `trait_weights`), `scripts/route/` (`LayerMap`,
+`LayerMapGenerator`, `RoutePolicy`, `RouteChooser`, `RouteState`,
+`TunnelNavigator`). `TunnelNavigator` replaces the planned
+`SegmentBlockSelector`: `BlockSelector.pick_block` takes the section's
+Trait. `MiningRun` fills its queue only up to the next Junction; when it
+runs out there, `RunSimulation` enters JUNCTION, takes the planned lane
+or the Route Preference's lane, and resumes. Save version 3 adds
+`route` (v2 saves migrate to an empty route: a fresh pass and world seed).
+
+Map seed = FNV-1a hash(world seed, layer id, pass number), stable across
+engine versions. Save the unlocked
 biomes, the current biome and pass number, and the route taken; never
 the whole map. Travelling to another biome sets the depth to that
 layer's start and starts a new pass.

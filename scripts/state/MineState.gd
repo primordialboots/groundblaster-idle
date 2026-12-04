@@ -35,6 +35,8 @@ var xp: int = 0
 var talent_points: int = 0
 ## Boss id (StringName) -> true.
 var defeated_bosses: Dictionary = {}
+## Tunnel Map progress: world seed, pass, lane, route taken, Route Preference.
+var route := RouteState.new()
 
 
 func is_boss_defeated(boss_id: StringName) -> bool:

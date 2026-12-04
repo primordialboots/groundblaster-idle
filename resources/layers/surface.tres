@@ -8,6 +8,10 @@
 [ext_resource type="Resource" path="res://resources/blocks/rootbound_earth.tres" id="b_rootbound_earth"]
 [ext_resource type="Resource" path="res://resources/blocks/copper_deposit.tres" id="b_copper_deposit"]
 [ext_resource type="Resource" path="res://resources/blocks/iron_deposit.tres" id="b_iron_deposit"]
+[ext_resource type="Script" path="res://scripts/data/RouteTraitData.gd" id="t_script"]
+[ext_resource type="Resource" path="res://resources/traits/calm_passage.tres" id="t_calm"]
+[ext_resource type="Resource" path="res://resources/traits/rich_vein.tres" id="t_rich"]
+[ext_resource type="Resource" path="res://resources/traits/unstable_tunnel.tres" id="t_unstable"]
 
 [resource]
 script = ExtResource("5_14itt")
@@ -16,6 +20,8 @@ display_name = "Surface"
 block_pool = Array[ExtResource("1_0qi1c")]([ExtResource("b_loose_soil"), ExtResource("b_packed_clay"), ExtResource("b_rootbound_earth"), ExtResource("b_copper_deposit"), ExtResource("b_iron_deposit")])
 block_weights = Array[float]([60.0, 20.0, 8.0, 9.0, 3.0])
 block_weights_bottom = Array[float]([15.0, 35.0, 30.0, 12.0, 8.0])
+allowed_traits = Array[ExtResource("t_script")]([ExtResource("t_calm"), ExtResource("t_rich"), ExtResource("t_unstable")])
+trait_weights = Array[float]([3.0, 2.0, 1.5])
 encounter_interval_blocks = 0
 boss = ExtResource("5_0w5f0")
 wall_color = Color(0.16, 0.12, 0.11, 1)

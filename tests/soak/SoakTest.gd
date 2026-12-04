@@ -37,6 +37,8 @@ var _boss_attempts: int = 0
 ## not counting time parked at a boss gate.
 var _band_seconds: Dictionary = {}  # band start (m) -> seconds
 var _gate_seconds: float = 0.0
+var _junctions: int = 0
+var _trait_counts: Dictionary = {}  # trait id -> sections entered
 
 
 func _ready() -> void:
@@ -47,6 +49,10 @@ func _ready() -> void:
 	add_child(_main)
 	_main.run.block_broken.connect(_on_block_broken)
 	_main.sim.encounter_ended.connect(_on_encounter_ended)
+	_main.sim.junction_passed.connect(func(_r: int, _f: int, _t: int, t: RouteTraitData) -> void:
+		_junctions += 1
+		if t != null:
+			_trait_counts[t.id] = int(_trait_counts.get(t.id, 0)) + 1)
 	_start_power = _main.stats.dig_power
 	_start_speed = _main.stats.dig_hits_per_second
 	Engine.time_scale = time_scale
@@ -100,6 +106,7 @@ func _print_pace() -> void:
 		parts.append("%d-%dm %.1f" % [band, band + 9, float(_band_seconds[band]) / 10.0])
 	print("SOAK pace (s per metre per 10 m band, fights included): " + ", ".join(parts))
 	print("SOAK time parked at a boss gate: %.0f s" % _gate_seconds)
+	print("SOAK route: %d Junctions, sections entered by Trait %s, passes %s" % [_junctions, str(_trait_counts), str(GameState.mine.route.passes)])
 
 
 ## Buys whatever is affordable, cheapest first, and records the spend.
@@ -152,6 +159,8 @@ func _finish() -> void:
 			var per_m := float(_band_seconds[band]) / 10.0
 			if per_m < 1.0 or per_m > 15.0:
 				failures.append("pace %.1f s/m at %d m is outside 1-15 s/m" % [per_m, band])
+	if _junctions < 3:
+		failures.append("crossed only %d Junctions" % _junctions)
 	if _purchases == 0:
 		failures.append("no upgrades bought")
 	var stats: MinerStats = _main.stats
@@ -161,7 +170,7 @@ func _finish() -> void:
 	if not SaveManager.save_game():
 		failures.append("save failed")
 	var reloaded := MineState.new()
-	var err := SaveSchema.apply(SaveFile.read(SAVE_PATH), reloaded, SaveManager.known_resource_ids, SaveManager.known_upgrades, SaveManager.known_boss_ids)
+	var err := SaveSchema.apply(SaveFile.read(SAVE_PATH), reloaded, SaveManager.known_resource_ids, SaveManager.known_upgrades, SaveManager.known_boss_ids, SaveManager.known_layer_ids, SaveManager.known_trait_ids)
 	if err != "":
 		failures.append("reload failed: " + err)
 	elif reloaded.blocks_broken != mine.blocks_broken or reloaded.wallet.get_all() != mine.wallet.get_all() or reloaded.upgrade_levels != mine.upgrade_levels \

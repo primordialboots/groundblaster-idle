@@ -17,6 +17,8 @@ var autosave_enabled := true
 var known_resource_ids: Array = []
 var known_upgrades: Dictionary = {}  # StringName -> UpgradeData
 var known_boss_ids: Array = []
+var known_layer_ids: Array = []
+var known_trait_ids: Array = []
 
 var _autosave_timer := 0.0
 var _ready_to_save := false
@@ -77,10 +79,10 @@ func _try_load(path: String) -> bool:
 	if data.is_empty():
 		return false
 	var fresh := MineState.new()
-	var error := SaveSchema.apply(data, fresh, known_resource_ids, known_upgrades, known_boss_ids)
+	var error := SaveSchema.apply(data, fresh, known_resource_ids, known_upgrades, known_boss_ids, known_layer_ids, known_trait_ids)
 	if error != "":
 		push_warning("SaveManager: %s rejected: %s" % [path, error])
 		return false
 	GameState.reset()
-	SaveSchema.apply(data, GameState.mine, known_resource_ids, known_upgrades, known_boss_ids)
+	SaveSchema.apply(data, GameState.mine, known_resource_ids, known_upgrades, known_boss_ids, known_layer_ids, known_trait_ids)
 	return true

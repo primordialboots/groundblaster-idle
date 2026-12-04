@@ -16,6 +16,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 		match int(result["version"]):
 			1:
 				result = _from_1(result)
+			2:
+				result = _from_2(result)
 			_:
 				return {}
 	return result
@@ -27,4 +29,12 @@ static func _from_1(data: Dictionary) -> Dictionary:
 	data["player"] = {"level": 1, "xp": 0, "talent_points": 0, "life": -1.0}
 	data["bosses_defeated"] = []
 	data["version"] = 2
+	return data
+
+
+## v2 -> v3 (Milestone 4b): adds the Tunnel Map route. An empty route makes
+## the miner start a fresh pass of its current layer with a new world seed.
+static func _from_2(data: Dictionary) -> Dictionary:
+	data["route"] = {}
+	data["version"] = 3
 	return data
