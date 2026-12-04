@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/main/Main.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/data/LayerData.gd" id="2_layer_script"]
+[ext_resource type="Resource" path="res://resources/layers/surface.tres" id="3_surface"]
+[ext_resource type="Script" path="res://scripts/data/ResourceTypeData.gd" id="4_rt_script"]
+[ext_resource type="Resource" path="res://resources/resource_types/gold.tres" id="5_gold"]
+[ext_resource type="Resource" path="res://resources/resource_types/copper.tres" id="6_copper"]
+[ext_resource type="Resource" path="res://resources/resource_types/iron.tres" id="7_iron"]
+[ext_resource type="Resource" path="res://resources/balance/miner_base_stats.tres" id="8_stats"]
+[ext_resource type="PackedScene" path="res://scenes/world/Shaft.tscn" id="9_shaft"]
+[ext_resource type="PackedScene" path="res://scenes/ui/HUD.tscn" id="10_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/DebugPanel.tscn" id="11_debug"]
+
+[node name="Main" type="Node"]
+script = ExtResource("1_main")
+layers = Array[ExtResource("2_layer_script")]([ExtResource("3_surface")])
+resource_types = Array[ExtResource("4_rt_script")]([ExtResource("5_gold"), ExtResource("6_copper"), ExtResource("7_iron")])
+base_stats = ExtResource("8_stats")
+
+[node name="Background" type="CanvasLayer" parent="."]
+layer = -1
+
+[node name="ColorRect" type="ColorRect" parent="Background"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.05, 0.04, 0.035, 1)
+
+[node name="World" type="Node2D" parent="."]
+
+[node name="Shaft" parent="World" instance=ExtResource("9_shaft")]
+
+[node name="HUD" parent="." instance=ExtResource("10_hud")]
+
+[node name="DebugPanel" parent="." instance=ExtResource("11_debug")]

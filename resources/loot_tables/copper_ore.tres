@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="LootTableData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/LootEntryData.gd" id="1_w5np4"]
+[ext_resource type="Resource" path="res://resources/resource_types/copper.tres" id="2_yywgd"]
+[ext_resource type="Resource" path="res://resources/resource_types/gold.tres" id="3_co3ms"]
+[ext_resource type="Script" path="res://scripts/data/LootTableData.gd" id="4_dekfr"]
+
+[sub_resource type="Resource" id="Resource_wyie5"]
+script = ExtResource("1_w5np4")
+resource = ExtResource("2_yywgd")
+max_quantity = 3
+
+[sub_resource type="Resource" id="Resource_ffrec"]
+script = ExtResource("1_w5np4")
+resource = ExtResource("3_co3ms")
+max_quantity = 2
+
+[resource]
+script = ExtResource("4_dekfr")
+id = &"copper_ore"
+entries = Array[ExtResource("1_w5np4")]([SubResource("Resource_wyie5"), SubResource("Resource_ffrec")])

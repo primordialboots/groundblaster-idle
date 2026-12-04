@@ -1,0 +1,109 @@
+class_name DebugPanel
+extends CanvasLayer
+## Development-only tools (TECHNICAL_DESIGN §12). Toggle with F3.
+## Removed automatically in release (non-debug) builds.
+## Calls simulation objects only; it is never needed for normal play.
+
+var _run: MiningRun
+var _panel: PanelContainer
+var _info: Label
+var _depth_spin: SpinBox
+var _power_spin: SpinBox
+var _speed_spin: SpinBox
+
+
+func _ready() -> void:
+	if not OS.is_debug_build():
+		queue_free()
+		return
+	layer = 10
+
+
+func setup(run: MiningRun) -> void:
+	if not OS.is_debug_build():
+		return
+	_run = run
+	_build()
+	_panel.visible = false
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _panel != null and event.is_action_pressed("toggle_debug_panel"):
+		_panel.visible = not _panel.visible
+		get_viewport().set_input_as_handled()
+
+
+func _process(_delta: float) -> void:
+	if _panel == null or not _panel.visible:
+		return
+	var block := _run.current_block
+	_info.text = "FPS %d   nodes %d   time x%s\nblocks broken %d   block %s %.1f/%.1f\nexpected break time %.2f s" % [
+		Engine.get_frames_per_second(),
+		get_tree().get_node_count(),
+		str(Engine.time_scale),
+		_run.state.blocks_broken,
+		block.data.id if block else &"-",
+		block.health if block else 0.0,
+		block.data.max_health if block else 0.0,
+		MiningService.expected_time_to_break(block.data, _run.stats) if block else 0.0,
+	]
+
+
+func _build() -> void:
+	_panel = PanelContainer.new()
+	_panel.add_theme_stylebox_override("panel", UiStyle.panel())
+	_panel.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	_panel.offset_left = -480
+	_panel.offset_right = -32
+	_panel.offset_top = -300
+	_panel.offset_bottom = 300
+	add_child(_panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	_panel.add_child(box)
+	box.add_child(UiStyle.label("DEBUG (F3)", 24, UiStyle.ACCENT))
+	_info = UiStyle.label("", 18, UiStyle.TEXT_DIM)
+	box.add_child(_info)
+
+	var add_row := HBoxContainer.new()
+	box.add_child(add_row)
+	for pair in [[&"gold", 1000], [&"copper", 100], [&"iron", 100]]:
+		var b := Button.new()
+		b.text = "+%d %s" % [pair[1], pair[0]]
+		b.pressed.connect(func() -> void: _run.state.wallet.add(pair[0], pair[1]))
+		add_row.add_child(b)
+
+	_depth_spin = _spin(box, "Depth (m)", 0, 100000, 1, _run.state.depth)
+	var go := Button.new()
+	go.text = "Set depth"
+	go.pressed.connect(func() -> void: _run.set_depth(_depth_spin.value))
+	box.add_child(go)
+
+	_power_spin = _spin(box, "Dig Power", 0, 100000, 0.5, _run.stats.dig_power)
+	_power_spin.value_changed.connect(func(v: float) -> void: _run.stats.dig_power = v)
+	_speed_spin = _spin(box, "Dig Speed (hits/s)", 0.1, 100, 0.1, _run.stats.dig_hits_per_second)
+	_speed_spin.value_changed.connect(func(v: float) -> void: _run.stats.dig_hits_per_second = v)
+
+	var time_row := HBoxContainer.new()
+	box.add_child(time_row)
+	for scale in [1.0, 10.0, 50.0]:
+		var b := Button.new()
+		b.text = "Time x%d" % int(scale)
+		b.pressed.connect(func() -> void: Engine.time_scale = scale)
+		time_row.add_child(b)
+
+
+func _spin(parent: Control, caption: String, min_v: float, max_v: float, step: float, value: float) -> SpinBox:
+	var row := HBoxContainer.new()
+	parent.add_child(row)
+	var l := UiStyle.label(caption, 18)
+	l.custom_minimum_size = Vector2(200, 0)
+	row.add_child(l)
+	var spin := SpinBox.new()
+	spin.min_value = min_v
+	spin.max_value = max_v
+	spin.step = step
+	spin.value = value
+	spin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(spin)
+	return spin

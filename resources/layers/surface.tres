@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="LayerData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/BlockData.gd" id="1_0qi1c"]
+[ext_resource type="Resource" path="res://resources/blocks/dirt.tres" id="2_v7imd"]
+[ext_resource type="Resource" path="res://resources/blocks/copper_ore.tres" id="3_jxgpy"]
+[ext_resource type="Resource" path="res://resources/blocks/iron_ore.tres" id="4_0w5f0"]
+[ext_resource type="Script" path="res://scripts/data/LayerData.gd" id="5_14itt"]
+
+[resource]
+script = ExtResource("5_14itt")
+id = &"surface"
+display_name = "Surface"
+block_pool = Array[ExtResource("1_0qi1c")]([ExtResource("2_v7imd"), ExtResource("3_jxgpy"), ExtResource("4_0w5f0")])
+block_weights = Array[float]([80.0, 15.0, 5.0])
+wall_color = Color(0.27, 0.18, 0.12, 1)
+backdrop_color = Color(0.09, 0.065, 0.05, 1)
