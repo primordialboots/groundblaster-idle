@@ -28,6 +28,7 @@ var stats: MinerStats
 var upgrade_service: UpgradeService
 ## Runtime copy of base stats, so the debug panel can change it safely.
 var _base: MinerBaseStatsData
+var _map_panel: MapPanel
 
 
 func _ready() -> void:
@@ -53,6 +54,10 @@ func _ready() -> void:
 	_hud.bind_sim(sim)
 	_hud.upgrades_pressed.connect(_upgrades_panel.toggle)
 	_hud.challenge_pressed.connect(_on_challenge_pressed)
+	_map_panel = MapPanel.new()
+	_hud.add_child(_map_panel)
+	_map_panel.setup(sim)
+	_hud.map_pressed.connect(_map_panel.toggle)
 	sim.xp_gained.connect(_on_xp_gained)
 	sim.boss_defeated.connect(_on_boss_defeated)
 	sim.junction_passed.connect(_on_junction_passed)
@@ -71,7 +76,10 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("toggle_upgrades"):
+	if event.is_action_pressed("toggle_map"):
+		_map_panel.toggle()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("toggle_upgrades"):
 		_upgrades_panel.toggle()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_cancel") and _upgrades_panel.is_open():

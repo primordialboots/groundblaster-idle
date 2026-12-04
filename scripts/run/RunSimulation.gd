@@ -56,6 +56,7 @@ func _init(p_state: MineState, p_stats: MinerStats, p_selector: BlockSelector, p
 		state.miner_life = stats.max_life
 	_update_gate(false)
 	navigator = TunnelNavigator.new(state, selector, rng)
+	navigator.lookahead_rows = int(stats.lantern_range)
 	mining = MiningRun.new(state, stats, selector, rng, MiningRun.DEFAULT_LOOKAHEAD, navigator)
 	mining.depth_cap = _gate_cap()
 	mining.block_broken.connect(_on_block_broken)
@@ -122,6 +123,7 @@ func blocks_until_encounter() -> int:
 ## Called after stats change (upgrades, gear) so life stays within max.
 func on_stats_changed() -> void:
 	state.miner_life = minf(state.miner_life, stats.max_life)
+	navigator.lookahead_rows = int(stats.lantern_range)
 
 
 func _step(dt: float) -> void:

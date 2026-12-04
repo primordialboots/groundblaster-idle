@@ -322,3 +322,19 @@ func test_choice_window_and_countdown() -> void:
 		if o["chosen"]:
 			chosen += 1
 	assert_eq(chosen, 1, "exactly one option is the current choice")
+
+
+func test_lantern_sets_chooser_reach() -> void:
+	var u: UpgradeData = load("res://resources/upgrades/lantern.tres")
+	assert_eq(u.get_stat_id(), StatIds.LANTERN_RANGE)
+	var base: MinerBaseStatsData = load("res://resources/balance/miner_base_stats.tres")
+	var stats := MinerStats.from_base(base)
+	assert_near(stats.lantern_range, 1.0, 0.0001, "level 0: only the next Junction")
+	var state := MineState.new()
+	var layers: Array[LayerData] = [load("res://resources/layers/surface.tres")]
+	var sim := RunSimulation.new(state, stats, BlockSelector.new(layers), Rng.new(4), CombatBalanceData.new(), XpCurveData.new())
+	assert_eq(sim.navigator.lookahead_rows, 1)
+	StatCalculator.apply(base, u.modifiers_for_level(2), stats)
+	sim.on_stats_changed()
+	assert_eq(sim.navigator.lookahead_rows, 3, "two Lantern levels light two more rows")
+	assert_eq(StatIds.format_value(StatIds.LANTERN_RANGE, 3.0), "3 rows")

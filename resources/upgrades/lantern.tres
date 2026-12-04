@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/UpgradeCostData.gd" id="1_cost"]
+[ext_resource type="Script" path="res://scripts/data/UpgradeData.gd" id="2_upg"]
+[ext_resource type="Resource" path="res://resources/resource_types/gold.tres" id="3_gold"]
+[ext_resource type="Resource" path="res://resources/resource_types/roots.tres" id="4_roots"]
+[ext_resource type="Resource" path="res://resources/resource_types/silver.tres" id="5_silver"]
+
+[sub_resource type="Resource" id="Cost_gold"]
+script = ExtResource("1_cost")
+resource = ExtResource("3_gold")
+base_amount = 60.0
+growth = 3.0
+
+[sub_resource type="Resource" id="Cost_roots"]
+script = ExtResource("1_cost")
+resource = ExtResource("4_roots")
+base_amount = 12.0
+end_level = 1
+
+[sub_resource type="Resource" id="Cost_silver"]
+script = ExtResource("1_cost")
+resource = ExtResource("5_silver")
+base_amount = 6.0
+growth = 2.0
+start_level = 1
+
+[resource]
+script = ExtResource("2_upg")
+id = &"lantern"
+display_name = "Lantern"
+description = "A brighter lamp on your helmet. Each level lights one more row of the Tunnel Map ahead, so the Route Preference and you can plan further."
+stat = "lantern_range"
+costs = Array[ExtResource("1_cost")]([SubResource("Cost_gold"), SubResource("Cost_roots"), SubResource("Cost_silver")])
+max_level = 3
+sort_order = 3

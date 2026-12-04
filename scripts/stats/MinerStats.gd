@@ -22,6 +22,8 @@ var crit_multiplier: float = 1.0
 var max_life: float = 1.0
 var armor: float = 0.0
 var life_regen: float = 0.0
+# Exploration
+var lantern_range: float = 1.0
 
 
 static func from_base(base: MinerBaseStatsData, modifiers: Array[StatModifier] = []) -> MinerStats:
@@ -41,7 +43,7 @@ func set_stat(stat: StringName, value: float) -> void:
 			value = clampf(value, 0.0, 1.0)
 		StatIds.CRIT_DIG_MULTIPLIER, StatIds.CRIT_MULTIPLIER:
 			value = maxf(value, 1.0)
-		StatIds.MAX_LIFE:
+		StatIds.MAX_LIFE, StatIds.LANTERN_RANGE:
 			value = maxf(value, 1.0)
 		_:
 			value = maxf(value, 0.0)

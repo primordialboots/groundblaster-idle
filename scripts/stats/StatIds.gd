@@ -14,10 +14,13 @@ const CRIT_MULTIPLIER := &"crit_multiplier"
 const MAX_LIFE := &"max_life"
 const ARMOR := &"armor"
 const LIFE_REGEN := &"life_regen"
+## Tunnel Map rows lit ahead (the Lantern, GAME_DESIGN §6).
+const LANTERN_RANGE := &"lantern_range"
 
 const ALL: Array[StringName] = [
 	DIG_POWER, DIG_HITS_PER_SECOND, CRIT_DIG_CHANCE, CRIT_DIG_MULTIPLIER,
 	DAMAGE, ATTACK_SPEED, CRIT_CHANCE, CRIT_MULTIPLIER, MAX_LIFE, ARMOR, LIFE_REGEN,
+	LANTERN_RANGE,
 ]
 
 const DISPLAY_NAMES := {
@@ -32,6 +35,7 @@ const DISPLAY_NAMES := {
 	MAX_LIFE: "Max Life",
 	ARMOR: "Armor",
 	LIFE_REGEN: "Life Regeneration",
+	LANTERN_RANGE: "Lantern Range",
 }
 
 
@@ -46,6 +50,8 @@ static func format_value(stat: StringName, value: float) -> String:
 			return "%.2f hits/s" % value
 		ATTACK_SPEED:
 			return "%.2f /s" % value
+		LANTERN_RANGE:
+			return "%d row%s" % [int(roundf(value)), "" if int(roundf(value)) == 1 else "s"]
 		LIFE_REGEN:
 			return "%.1f /s" % value
 		CRIT_DIG_CHANCE, CRIT_CHANCE:

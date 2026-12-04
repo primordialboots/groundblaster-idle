@@ -5,6 +5,7 @@ extends CanvasLayer
 
 signal upgrades_pressed
 signal challenge_pressed
+signal map_pressed
 
 const ResourceCounterScene := preload("res://scenes/ui/components/ResourceCounter.tscn")
 const FloatingTextScene := preload("res://scenes/ui/components/FloatingText.tscn")
@@ -277,6 +278,12 @@ func _build_nav_bar() -> void:
 	_upgrades_badge.mouse_filter = Control.MOUSE_FILTER_PASS
 	_upgrades_badge.visible = false
 	row.add_child(_upgrades_badge)
+	var map_button := Button.new()
+	map_button.text = "Map (M)"
+	map_button.custom_minimum_size = Vector2(160, 48)
+	map_button.add_theme_font_size_override("font_size", 22)
+	map_button.pressed.connect(func() -> void: map_pressed.emit())
+	row.add_child(map_button)
 	_challenge_button = Button.new()
 	_challenge_button.custom_minimum_size = Vector2(340, 48)
 	_challenge_button.add_theme_font_size_override("font_size", 22)
