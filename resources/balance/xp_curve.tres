@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="XpCurveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/XpCurveData.gd" id="1_8fioq"]
+
+[resource]
+script = ExtResource("1_8fioq")

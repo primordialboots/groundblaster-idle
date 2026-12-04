@@ -1,8 +1,8 @@
 class_name MinerView
 extends Node2D
 ## Placeholder miner: a neutral silhouette with a pickaxe swing.
-## The swing pose reads MiningRun.hit_progress(), so it always matches the
-## simulation's hit timing but never drives it. Origin = feet, centred.
+## The swing pose reads RunSimulation.swing_progress(), so it always matches
+## the simulation's hit/attack timing but never drives it. Origin = feet.
 
 const BODY_COLOR := Color(0.36, 0.33, 0.30)
 const SKIN_COLOR := Color(0.78, 0.62, 0.48)
@@ -15,17 +15,41 @@ const OUTLINE := Color(0.06, 0.05, 0.05)
 ## Pickaxe angles in radians: raised behind the head, and striking down.
 const RAISED_ANGLE := -2.2
 const STRIKE_ANGLE := 0.55
+## In combat the miner swings sideways at the enemy.
+const COMBAT_RAISED_ANGLE := -1.7
+const COMBAT_STRIKE_ANGLE := 0.05
+const RESTING_ANGLE := 1.2
 
-var run: MiningRun
+var sim: RunSimulation
 var _angle: float = RAISED_ANGLE
+var _hurt: float = 0.0
 
 
-func _process(_delta: float) -> void:
-	if run == null:
+func play_attack() -> void:
+	pass  # The swing pose already follows the attack timer.
+
+
+func play_hurt() -> void:
+	_hurt = 1.0
+
+
+func _process(delta: float) -> void:
+	if sim == null:
 		return
-	var t := run.hit_progress()
-	# Hit happens at t = 0 (strike pose); the pick rises over the interval.
-	var new_angle := lerpf(STRIKE_ANGLE, RAISED_ANGLE, smoothstep(0.0, 0.6, t))
+	var new_angle := RESTING_ANGLE
+	var t := sim.swing_progress()
+	# A hit lands at t = 0 (strike pose); the pick rises over the interval.
+	match sim.mode:
+		RunSimulation.Mode.MINING:
+			new_angle = lerpf(STRIKE_ANGLE, RAISED_ANGLE, smoothstep(0.0, 0.6, t))
+		RunSimulation.Mode.COMBAT:
+			new_angle = lerpf(COMBAT_STRIKE_ANGLE, COMBAT_RAISED_ANGLE, smoothstep(0.0, 0.6, t))
+	modulate.a = 0.55 if sim.mode == RunSimulation.Mode.RECOVERING else 1.0
+	if _hurt > 0.0:
+		_hurt = maxf(_hurt - delta * 5.0, 0.0)
+		modulate = Color(1.0, 1.0 - _hurt * 0.6, 1.0 - _hurt * 0.6, modulate.a)
+	elif modulate.r != 1.0 or modulate.g != 1.0:
+		modulate = Color(1, 1, 1, modulate.a)
 	if not is_equal_approx(new_angle, _angle):
 		_angle = new_angle
 		queue_redraw()

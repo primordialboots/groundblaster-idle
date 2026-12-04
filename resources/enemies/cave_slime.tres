@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Resource" path="res://resources/loot_tables/cave_slime.tres" id="1_4mgdh"]
+[ext_resource type="Script" path="res://scripts/data/EnemyData.gd" id="2_epkty"]
+
+[resource]
+script = ExtResource("2_epkty")
+id = &"cave_slime"
+display_name = "Cave Slime"
+loot_table = ExtResource("1_4mgdh")
+placeholder_color = Color(0.42, 0.68, 0.32, 1)

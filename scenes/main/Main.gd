@@ -1,6 +1,6 @@
 extends Node
-## Composition root: builds the mining simulation, ticks it every frame and
-## hands its signals to the presentation scenes.
+## Composition root: builds the run simulation (mining + combat), ticks it
+## every frame and hands its signals to the presentation scenes.
 
 ## Pixel-art space is 640x360, shown at an integer x3 scale (1920x1080).
 const PIXEL_SCALE := 3
@@ -9,6 +9,8 @@ const PIXEL_SCALE := 3
 @export var resource_types: Array[ResourceTypeData] = []
 @export var base_stats: MinerBaseStatsData
 @export var upgrades: Array[UpgradeData] = []
+@export var combat_balance: CombatBalanceData
+@export var xp_curve: XpCurveData
 
 @onready var _world: Node2D = $World
 @onready var _shaft: ShaftView = $World/Shaft
@@ -16,6 +18,8 @@ const PIXEL_SCALE := 3
 @onready var _debug: DebugPanel = $DebugPanel
 @onready var _upgrades_panel: UpgradesPanel = $HUD/UpgradesPanel
 
+var sim: RunSimulation
+## The mining part of the simulation (sim.mining).
 var run: MiningRun
 var stats: MinerStats
 var upgrade_service: UpgradeService
@@ -29,13 +33,21 @@ func _ready() -> void:
 	upgrade_service = UpgradeService.new(upgrades, GameState.mine)
 	upgrade_service.upgrade_purchased.connect(_on_upgrade_purchased)
 	stats = MinerStats.from_base(_base, upgrade_service.collect_modifiers())
-	run = MiningRun.new(GameState.mine, stats, BlockSelector.new(layers), Rng.new())
+	sim = RunSimulation.new(GameState.mine, stats, BlockSelector.new(layers), Rng.new(),
+		combat_balance if combat_balance != null else CombatBalanceData.new(),
+		xp_curve if xp_curve != null else XpCurveData.new())
+	run = sim.mining
 	_world.scale = Vector2.ONE * PIXEL_SCALE
-	_shaft.setup(run)
+	_shaft.setup(sim)
 	_shaft.drops_shown.connect(_on_drops_shown)
+	_shaft.text_shown.connect(_on_text_shown)
 	_hud.setup(resource_types, GameState.mine)
 	_hud.bind_stats(stats)
+	_hud.bind_sim(sim)
 	_hud.upgrades_pressed.connect(_upgrades_panel.toggle)
+	_hud.challenge_pressed.connect(_on_challenge_pressed)
+	sim.xp_gained.connect(_on_xp_gained)
+	sim.boss_defeated.connect(_on_boss_defeated)
 	_upgrades_panel.setup(upgrade_service, _base, stats, resource_types)
 	EventBus.resource_changed.connect(_on_resource_changed)
 	_update_badge()
@@ -47,7 +59,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	run.advance(delta)
+	sim.advance(delta)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -74,11 +86,30 @@ func _load_save() -> void:
 		upgrade_map[u.id] = u
 	SaveManager.known_resource_ids = resource_ids
 	SaveManager.known_upgrades = upgrade_map
+	var boss_ids: Array = []
+	for layer in layers:
+		if layer.boss != null:
+			boss_ids.append(layer.boss.id)
+	SaveManager.known_boss_ids = boss_ids
 	SaveManager.load_game()
 
 
 func _recalculate_stats() -> void:
 	StatCalculator.apply(_base, upgrade_service.collect_modifiers(), stats)
+	sim.on_stats_changed()
+
+
+func _on_challenge_pressed() -> void:
+	sim.challenge_boss()
+
+
+func _on_xp_gained(_amount: int, levels: int) -> void:
+	if levels > 0:
+		SaveManager.save_game()
+
+
+func _on_boss_defeated(_boss: BossData, _layer: LayerData) -> void:
+	SaveManager.save_game()
 
 
 func _on_upgrade_purchased(upgrade: UpgradeData, _new_level: int) -> void:
@@ -104,6 +135,10 @@ func _center_world() -> void:
 	var view_size := get_viewport().get_visible_rect().size
 	var world_size := Vector2(ShaftView.VIEW_SIZE) * PIXEL_SCALE
 	_world.position = ((view_size - world_size) / 2.0).floor()
+
+
+func _on_text_shown(local_position: Vector2, text: String, color: Color) -> void:
+	_hud.show_text(_shaft.get_global_transform_with_canvas() * local_position, text, color)
 
 
 func _on_drops_shown(local_position: Vector2, drops: Dictionary) -> void:

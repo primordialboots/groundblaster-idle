@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="LootTableData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/LootEntryData.gd" id="1_w34tq"]
+[ext_resource type="Resource" path="res://resources/resource_types/gold.tres" id="2_0w74d"]
+[ext_resource type="Resource" path="res://resources/resource_types/copper.tres" id="3_fa8nk"]
+[ext_resource type="Script" path="res://scripts/data/LootTableData.gd" id="4_ivlia"]
+
+[sub_resource type="Resource" id="Resource_xehbe"]
+script = ExtResource("1_w34tq")
+resource = ExtResource("2_0w74d")
+min_quantity = 2
+max_quantity = 4
+
+[sub_resource type="Resource" id="Resource_3yi00"]
+script = ExtResource("1_w34tq")
+resource = ExtResource("3_fa8nk")
+max_quantity = 2
+chance = 0.3
+
+[resource]
+script = ExtResource("4_ivlia")
+id = &"cave_slime"
+entries = Array[ExtResource("1_w34tq")]([SubResource("Resource_xehbe"), SubResource("Resource_3yi00")])
