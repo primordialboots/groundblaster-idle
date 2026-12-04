@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BossData" format=3]
+
+[ext_resource type="Resource" path="res://resources/loot_tables/burrowing_golem.tres" id="1_qes8x"]
+[ext_resource type="Resource" path="res://resources/loot_tables/burrowing_golem_reward.tres" id="2_b8bco"]
+[ext_resource type="Script" path="res://scripts/data/BossData.gd" id="3_oj74x"]
+
+[resource]
+script = ExtResource("3_oj74x")
+reward_table = ExtResource("2_b8bco")
+description = "A hulk of packed earth and roots that guards the way to the Stone Depths."
+id = &"burrowing_golem"
+display_name = "Burrowing Golem"
+max_life = 150.0
+damage = 7.0
+armor = 10.0
+attack_interval = 2.0
+xp_reward = 60
+loot_table = ExtResource("1_qes8x")
+placeholder_color = Color(0.45, 0.33, 0.22, 1)
+placeholder_size = Vector2i(30, 34)

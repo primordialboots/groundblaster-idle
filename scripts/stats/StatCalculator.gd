@@ -23,9 +23,8 @@ static func final_value(base_value: float, stat: StringName, modifiers: Array[St
 	return (base_value + flat) * maxf(1.0 + add_percent, 0.0) * maxf(multiplier, 0.0)
 
 
-## Writes final values for every stat into stats.
+## Writes final values for every stat into stats, then emits stats.changed once.
 static func apply(base: MinerBaseStatsData, modifiers: Array[StatModifier], stats: MinerStats) -> void:
-	stats.dig_power = final_value(base.dig_power, StatIds.DIG_POWER, modifiers)
-	stats.dig_hits_per_second = final_value(base.dig_hits_per_second, StatIds.DIG_HITS_PER_SECOND, modifiers)
-	stats.crit_dig_chance = final_value(base.crit_dig_chance, StatIds.CRIT_DIG_CHANCE, modifiers)
-	stats.crit_dig_multiplier = final_value(base.crit_dig_multiplier, StatIds.CRIT_DIG_MULTIPLIER, modifiers)
+	for stat in StatIds.ALL:
+		stats.set_stat(stat, final_value(float(base.get(String(stat))), stat, modifiers))
+	stats.notify_changed()

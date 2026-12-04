@@ -1,19 +1,37 @@
 class_name StatIds
 extends RefCounted
-## Stable ids for every stat a modifier can target.
+## Stable ids for every stat a modifier can target. Each id is also the
+## property name on MinerStats and MinerBaseStatsData.
 
 const DIG_POWER := &"dig_power"
 const DIG_HITS_PER_SECOND := &"dig_hits_per_second"
 const CRIT_DIG_CHANCE := &"crit_dig_chance"
 const CRIT_DIG_MULTIPLIER := &"crit_dig_multiplier"
+const DAMAGE := &"damage"
+const ATTACK_SPEED := &"attack_speed"
+const CRIT_CHANCE := &"crit_chance"
+const CRIT_MULTIPLIER := &"crit_multiplier"
+const MAX_LIFE := &"max_life"
+const ARMOR := &"armor"
+const LIFE_REGEN := &"life_regen"
 
-const ALL: Array[StringName] = [DIG_POWER, DIG_HITS_PER_SECOND, CRIT_DIG_CHANCE, CRIT_DIG_MULTIPLIER]
+const ALL: Array[StringName] = [
+	DIG_POWER, DIG_HITS_PER_SECOND, CRIT_DIG_CHANCE, CRIT_DIG_MULTIPLIER,
+	DAMAGE, ATTACK_SPEED, CRIT_CHANCE, CRIT_MULTIPLIER, MAX_LIFE, ARMOR, LIFE_REGEN,
+]
 
 const DISPLAY_NAMES := {
 	DIG_POWER: "Dig Power",
 	DIG_HITS_PER_SECOND: "Dig Speed",
 	CRIT_DIG_CHANCE: "Critical Dig Chance",
 	CRIT_DIG_MULTIPLIER: "Critical Dig Damage",
+	DAMAGE: "Damage",
+	ATTACK_SPEED: "Attack Speed",
+	CRIT_CHANCE: "Critical Chance",
+	CRIT_MULTIPLIER: "Critical Damage",
+	MAX_LIFE: "Max Life",
+	ARMOR: "Armor",
+	LIFE_REGEN: "Life Regeneration",
 }
 
 
@@ -26,9 +44,13 @@ static func format_value(stat: StringName, value: float) -> String:
 	match stat:
 		DIG_HITS_PER_SECOND:
 			return "%.2f hits/s" % value
-		CRIT_DIG_CHANCE:
+		ATTACK_SPEED:
+			return "%.2f /s" % value
+		LIFE_REGEN:
+			return "%.1f /s" % value
+		CRIT_DIG_CHANCE, CRIT_CHANCE:
 			return "%.1f%%" % (value * 100.0)
-		CRIT_DIG_MULTIPLIER:
+		CRIT_DIG_MULTIPLIER, CRIT_MULTIPLIER:
 			return "x%.2f" % value
 		_:
 			return "%.1f" % value if not is_equal_approx(value, roundf(value)) else "%d" % int(roundf(value))

@@ -14,8 +14,17 @@ static func migrate(data: Dictionary) -> Dictionary:
 	var result := data.duplicate(true)
 	while int(result["version"]) < SaveSchema.CURRENT_VERSION:
 		match int(result["version"]):
-			# Example for the first schema change:
-			# 1: result = _from_1(result)
+			1:
+				result = _from_1(result)
 			_:
 				return {}
 	return result
+
+
+## v1 -> v2 (Milestone 3): adds the player section and defeated bosses.
+## v1 saves had no combat, so the miner starts at level 1 with full life.
+static func _from_1(data: Dictionary) -> Dictionary:
+	data["player"] = {"level": 1, "xp": 0, "talent_points": 0, "life": -1.0}
+	data["bosses_defeated"] = []
+	data["version"] = 2
+	return data

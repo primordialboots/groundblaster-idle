@@ -9,7 +9,12 @@ Design documents live in [`docs/`](docs/) and are the source of truth.
   Copper Ore and Iron Ore blocks, collects Gold, Copper and Iron, and depth increases.
 - Milestone 2 (mining progression): Dig Power and Dig Speed upgrades with
   data-driven costs, an Upgrades panel (**U**), and saving (autosave every 30 s,
-  on purchase and on quit). Placeholder art only.
+  on purchase and on quit).
+- Milestone 3 (combat): a Cave Slime interrupts mining every few metres and is
+  fought automatically; XP and level-ups; the Burrowing Golem guards the gate at
+  100 m and you choose when to fight it; beating it opens the Stone Depths.
+  Losing a fight costs nothing: the miner recovers for a few seconds.
+  Placeholder art only.
 
 Saves live in Godot's `user://save.json` (with a `.bak` of the previous save).
 
@@ -46,7 +51,9 @@ Both exit with code 0 on success.
 | `scripts/data/` | Resource classes for content: blocks, layers, loot, resources, base stats |
 | `scripts/mining/` | Pure mining rules: `MiningService`, `MiningRun`, `BlockSelector`, `BlockState` |
 | `scripts/stats/` | Miner stats, stat modifiers and the single stat formula (`StatCalculator`) |
-| `scripts/progression/` | `UpgradeService`: purchase validation and upgrade modifiers |
+| `scripts/progression/` | `UpgradeService` (purchases, upgrade modifiers) and `XpService` (XP, level-ups) |
+| `scripts/combat/` | Pure combat rules: `CombatService` (damage, armor, difficulty preview), `CombatEncounter` (timers, life) |
+| `scripts/run/` | `RunSimulation`: the run state machine (mining, combat, recovering, boss gate) |
 | `scripts/save/` | Versioned save schema, migrations and file I/O |
 | `scripts/economy/`, `scripts/state/`, `scripts/util/` | Wallet, run state, seeded RNG |
 | `scenes/` | Presentation only: main, shaft, miner, effects, HUD, debug panel |
@@ -60,6 +67,8 @@ present what the simulation decided (TECHNICAL_DESIGN §5.1).
 
 - Dig Speed is expressed as **hits per second** (`dig_hits_per_second`).
 - Stat order: `(base + flat) * (1 + sum of %) * product of multipliers` (TECHNICAL_DESIGN §5.3).
+- Armor: `damage_taken = damage * K / (K + armor)`, K = 100 (`resources/balance/combat_balance.tres`).
+- Time advances in fixed 0.05 s simulation steps; animations only follow the simulation.
 - Upgrade cost per line: `round(base_amount * growth ^ (level - start_level))`, set in `resources/upgrades/*.tres`.
 - Pixel-art world space is 640x360, shown at an integer x3 scale; UI is at native 1920x1080.
 - Content ids (`id` fields) are stable string ids and match the `.tres` file name.

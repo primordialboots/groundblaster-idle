@@ -9,7 +9,7 @@ extends Resource
 @export var icon: Texture2D
 
 @export_group("Effect")
-@export_enum("dig_power", "dig_hits_per_second", "crit_dig_chance", "crit_dig_multiplier") var stat: String = "dig_power"
+@export_enum("dig_power", "dig_hits_per_second", "crit_dig_chance", "crit_dig_multiplier", "damage", "attack_speed", "crit_chance", "crit_multiplier", "max_life", "armor", "life_regen") var stat: String = "dig_power"
 @export var effect_kind: StatModifier.Kind = StatModifier.Kind.FLAT
 @export var effect_per_level: float = 1.0
 

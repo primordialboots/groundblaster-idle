@@ -24,3 +24,18 @@ var current_layer: LayerData:
 var wallet := Wallet.new()
 ## Upgrade id (StringName) -> owned level (int).
 var upgrade_levels: Dictionary = {}
+
+# Character
+## Current life. Negative = not set yet (filled to max on start).
+var miner_life: float = -1.0
+var level: int = 1
+## XP towards the next level.
+var xp: int = 0
+## Unspent talent points (spendable from Milestone 5).
+var talent_points: int = 0
+## Boss id (StringName) -> true.
+var defeated_bosses: Dictionary = {}
+
+
+func is_boss_defeated(boss_id: StringName) -> bool:
+	return defeated_bosses.has(boss_id)

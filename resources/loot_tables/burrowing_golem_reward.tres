@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="LootTableData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/LootEntryData.gd" id="1_2rauf"]
+[ext_resource type="Resource" path="res://resources/resource_types/gold.tres" id="2_4onq1"]
+[ext_resource type="Resource" path="res://resources/resource_types/copper.tres" id="3_hoejj"]
+[ext_resource type="Resource" path="res://resources/resource_types/iron.tres" id="4_176j1"]
+[ext_resource type="Script" path="res://scripts/data/LootTableData.gd" id="5_ea1hs"]
+
+[sub_resource type="Resource" id="Resource_5exjd"]
+script = ExtResource("1_2rauf")
+resource = ExtResource("2_4onq1")
+min_quantity = 100
+max_quantity = 100
+
+[sub_resource type="Resource" id="Resource_pabxp"]
+script = ExtResource("1_2rauf")
+resource = ExtResource("3_hoejj")
+min_quantity = 20
+max_quantity = 20
+
+[sub_resource type="Resource" id="Resource_bjl0t"]
+script = ExtResource("1_2rauf")
+resource = ExtResource("4_176j1")
+min_quantity = 10
+max_quantity = 10
+
+[resource]
+script = ExtResource("5_ea1hs")
+id = &"burrowing_golem_reward"
+entries = Array[ExtResource("1_2rauf")]([SubResource("Resource_5exjd"), SubResource("Resource_pabxp"), SubResource("Resource_bjl0t")])

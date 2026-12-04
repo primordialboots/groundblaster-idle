@@ -1,14 +1,22 @@
 class_name ShaftView
 extends Node2D
 ## Presents the mine shaft in a 640x360 pixel space: dug-out shaft above the
-## miner, the current block under him and the upcoming blocks below.
-## Listens to MiningRun signals; never awards resources or advances depth.
+## miner, the current block under him, the upcoming blocks below, and enemies
+## stepping out of a side tunnel. Listens to RunSimulation / MiningRun signals;
+## never awards resources, advances depth or decides combat.
 
 signal drops_shown(local_position: Vector2, drops: Dictionary)
+signal text_shown(local_position: Vector2, text: String, color: Color)
+
+const HIT_COLOR := Color(0.95, 0.92, 0.85)
+const CRIT_COLOR := Color(1.0, 0.75, 0.2)
+const HURT_COLOR := Color(1.0, 0.35, 0.3)
+const INFO_COLOR := Color(0.95, 0.78, 0.25)
 
 const VIEW_SIZE := Vector2i(640, 360)
 const BlockViewScene := preload("res://scenes/world/BlockView.tscn")
 const BreakBurstScene := preload("res://scenes/effects/BreakBurst.tscn")
+const EnemyScene := preload("res://scenes/enemies/Enemy.tscn")
 
 @export var tile_size: int = 16
 @export var shaft_width_tiles: int = 3
@@ -21,20 +29,44 @@ const BreakBurstScene := preload("res://scenes/effects/BreakBurst.tscn")
 @onready var miner: MinerView = $Miner
 
 var _run: MiningRun
+var _sim: RunSimulation
+var _enemy: EnemyView
+## Side tunnel carved for the current enemy (empty when none).
+var _alcove := Rect2()
 var _block_views: Array[BlockView] = []
 var _scroll_offset: float = 0.0
 var _scroll_tween: Tween
 
 
-func setup(run: MiningRun) -> void:
-	_run = run
-	run.block_hit.connect(_on_block_hit)
-	run.block_broken.connect(_on_block_broken)
-	run.queue_changed.connect(_refresh_blocks)
-	miner.run = run
-	miner.position = Vector2(_shaft_left() + shaft_width_tiles * tile_size / 2.0, floor_y)
+func setup(sim: RunSimulation) -> void:
+	_sim = sim
+	_run = sim.mining
+	_run.block_hit.connect(_on_block_hit)
+	_run.block_broken.connect(_on_block_broken)
+	_run.queue_changed.connect(_refresh_blocks)
+	sim.encounter_started.connect(_on_encounter_started)
+	sim.encounter_ended.connect(_on_encounter_ended)
+	sim.xp_gained.connect(_on_xp_gained)
+	sim.boss_defeated.connect(_on_boss_defeated)
+	sim.mode_changed.connect(_on_mode_changed)
+	miner.sim = sim
+	_place_miner(false)
 	_build_pool()
 	_refresh_blocks()
+	if sim.mode == RunSimulation.Mode.COMBAT and sim.encounter != null:
+		_on_encounter_started(sim.encounter)
+
+
+func _miner_center_x() -> float:
+	return _shaft_left() + shaft_width_tiles * tile_size / 2.0
+
+
+func _place_miner(fighting: bool) -> void:
+	miner.position = Vector2(_shaft_left() + 12 if fighting else _miner_center_x(), floor_y)
+
+
+func _text_anchor() -> Vector2:
+	return Vector2(_miner_center_x(), floor_y - tile_size * 2)
 
 
 func _shaft_left() -> int:
@@ -101,6 +133,79 @@ func _on_block_broken(block: BlockData, drops: Dictionary) -> void:
 	_scroll_tween.tween_method(_set_scroll, float(tile_size), 0.0, scroll_duration)
 
 
+func _on_encounter_started(encounter: CombatEncounter) -> void:
+	if is_instance_valid(_enemy):
+		_enemy.queue_free()
+	_place_miner(true)
+	var size := Vector2(encounter.enemy.placeholder_size)
+	var right := float(_shaft_left() + shaft_width_tiles * tile_size)
+	var center_x := roundf(right + size.x / 2.0 - 10.0)
+	_alcove = Rect2(right, floor_y - size.y - 8, center_x + size.x / 2.0 + 5.0 - right, size.y + 8)
+	_enemy = EnemyScene.instantiate()
+	_enemy.position = Vector2(center_x, floor_y)
+	_effects_root.add_child(_enemy)
+	_enemy.show_enemy(encounter.enemy)
+	encounter.miner_attacked.connect(_on_miner_attacked.bind(encounter))
+	encounter.enemy_attacked.connect(_on_enemy_attacked)
+	if encounter.is_boss():
+		text_shown.emit(_text_anchor() + Vector2(0, -16), "%s!" % encounter.enemy.display_name, HURT_COLOR)
+	queue_redraw()
+
+
+func _on_miner_attacked(result: AttackResult, encounter: CombatEncounter) -> void:
+	miner.play_attack()
+	if not is_instance_valid(_enemy):
+		return
+	_enemy.play_hit()
+	_enemy.life_fraction = encounter.enemy_life / encounter.enemy.max_life
+	var text := "%d%s" % [int(ceilf(result.damage)), "!" if result.was_critical else ""]
+	text_shown.emit(_enemy.position + Vector2(0, -encounter.enemy.placeholder_size.y - 10), text, CRIT_COLOR if result.was_critical else HIT_COLOR)
+
+
+func _on_enemy_attacked(result: AttackResult) -> void:
+	miner.play_hurt()
+	if is_instance_valid(_enemy):
+		_enemy.play_attack()
+	text_shown.emit(miner.position + Vector2(0, -34), "-%d" % int(ceilf(result.damage)), HURT_COLOR)
+
+
+func _on_encounter_ended(encounter: CombatEncounter, victory: bool, drops: Dictionary) -> void:
+	if is_instance_valid(_enemy):
+		if victory:
+			_enemy.play_death()
+			_enemy = null
+		elif encounter.is_boss():
+			_enemy.play_retreat()
+			_enemy = null
+	if victory:
+		_alcove = Rect2()
+		_place_miner(false)
+		if not drops.is_empty():
+			drops_shown.emit(_text_anchor(), drops)
+	else:
+		text_shown.emit(_text_anchor(), "Defeated! Recovering...", HURT_COLOR)
+	queue_redraw()
+
+
+func _on_mode_changed(mode: RunSimulation.Mode) -> void:
+	if mode == RunSimulation.Mode.MINING and not is_instance_valid(_enemy):
+		_alcove = Rect2()
+		_place_miner(false)
+		queue_redraw()
+
+
+func _on_xp_gained(_amount: int, levels: int) -> void:
+	if levels > 0:
+		text_shown.emit(_text_anchor() + Vector2(0, -24), "LEVEL UP! Level %d" % _sim.state.level, INFO_COLOR)
+
+
+func _on_boss_defeated(boss: BossData, unlocked: LayerData) -> void:
+	var text := "%s defeated!" % boss.display_name
+	if unlocked != null:
+		text += " %s unlocked" % unlocked.display_name
+	text_shown.emit(_text_anchor() + Vector2(0, -40), text, INFO_COLOR)
+
+
 func _set_scroll(value: float) -> void:
 	_scroll_offset = value
 	_layout()
@@ -128,9 +233,17 @@ func _draw() -> void:
 		for c in cols:
 			_draw_wall_tile(Vector2(left - (c + 1) * tile_size, y), wall, base_row + row, -c - 1)
 			_draw_wall_tile(Vector2(right + c * tile_size, y), wall, base_row + row, c + 1)
+	# Side tunnel for the current enemy.
+	if _alcove.size != Vector2.ZERO:
+		draw_rect(_alcove, backdrop)
+		draw_rect(Rect2(_alcove.position.x, _alcove.position.y - 1, _alcove.size.x, 1), wall.darkened(0.5))
 	# Shaft edge lines.
 	draw_rect(Rect2(left - 1, 0, 1, VIEW_SIZE.y), wall.darkened(0.5))
-	draw_rect(Rect2(right, 0, 1, VIEW_SIZE.y), wall.darkened(0.5))
+	if _alcove.size == Vector2.ZERO:
+		draw_rect(Rect2(right, 0, 1, VIEW_SIZE.y), wall.darkened(0.5))
+	else:
+		draw_rect(Rect2(right, 0, 1, _alcove.position.y), wall.darkened(0.5))
+		draw_rect(Rect2(right, _alcove.end.y, 1, VIEW_SIZE.y - _alcove.end.y), wall.darkened(0.5))
 
 
 func _draw_wall_tile(pos: Vector2, base: Color, world_row: int, col: int) -> void:

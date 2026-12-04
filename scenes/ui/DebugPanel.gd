@@ -39,10 +39,11 @@ func _process(_delta: float) -> void:
 	if _panel == null or not _panel.visible:
 		return
 	var block := _run.current_block
-	_info.text = "FPS %d   nodes %d   time x%s\nblocks broken %d   block %s %.1f/%.1f\nexpected break time %.2f s\nfinal: power %.1f, %.2f hits/s" % [
+	_info.text = "FPS %d   nodes %d   time x%s   mode %s\nblocks broken %d   block %s %.1f/%.1f\nexpected break time %.2f s\nfinal: power %.1f, %.2f hits/s" % [
 		Engine.get_frames_per_second(),
 		get_tree().get_node_count(),
 		str(Engine.time_scale),
+		RunSimulation.Mode.keys()[_main.sim.mode],
 		_run.state.blocks_broken,
 		block.data.id if block else &"-",
 		block.health if block else 0.0,
@@ -83,6 +84,27 @@ func _build() -> void:
 	go.pressed.connect(func() -> void: _run.set_depth(_depth_spin.value))
 	box.add_child(go)
 
+	var combat_row := HBoxContainer.new()
+	box.add_child(combat_row)
+	var spawn := Button.new()
+	spawn.text = "Spawn enemy"
+	spawn.pressed.connect(_spawn_enemy)
+	combat_row.add_child(spawn)
+	var boss := Button.new()
+	boss.text = "Go to boss gate"
+	boss.pressed.connect(func() -> void:
+		if _main.sim.gate_layer != null:
+			_run.set_depth(_main.sim.gate_layer.gate_depth()))
+	combat_row.add_child(boss)
+	var xp := Button.new()
+	xp.text = "+50 XP"
+	xp.pressed.connect(func() -> void: XpService.add_xp(_run.state, 50, _main.sim.xp_curve))
+	combat_row.add_child(xp)
+	var heal := Button.new()
+	heal.text = "Heal"
+	heal.pressed.connect(func() -> void: _run.state.miner_life = _main.stats.max_life)
+	combat_row.add_child(heal)
+
 	_power_spin = _spin(box, "Base Dig Power", 0, 100000, 0.5, _main._base.dig_power)
 	_power_spin.value_changed.connect(func(v: float) -> void: _main.debug_set_base_stat(StatIds.DIG_POWER, v))
 	_speed_spin = _spin(box, "Base Dig Speed (hits/s)", 0.1, 100, 0.1, _main._base.dig_hits_per_second)
@@ -106,6 +128,13 @@ func _build() -> void:
 	reset.text = "Reset save"
 	reset.pressed.connect(_reset_save)
 	save_row.add_child(reset)
+
+
+func _spawn_enemy() -> void:
+	var sim: RunSimulation = _main.sim
+	var layer := sim.state.current_layer
+	if sim.mode == RunSimulation.Mode.MINING and layer != null and not layer.enemy_pool.is_empty():
+		sim._start_encounter(layer.enemy_pool[0])
 
 
 func _reset_save() -> void:

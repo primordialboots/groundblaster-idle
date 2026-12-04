@@ -15,13 +15,18 @@
 [ext_resource type="Resource" path="res://resources/upgrades/pickaxe_head.tres" id="13_pickaxe"]
 [ext_resource type="Resource" path="res://resources/upgrades/sharpening_station.tres" id="14_sharpening"]
 [ext_resource type="PackedScene" path="res://scenes/ui/panels/UpgradesPanel.tscn" id="15_upgrades_panel"]
+[ext_resource type="Resource" path="res://resources/layers/stone_depths.tres" id="16_stone_depths"]
+[ext_resource type="Resource" path="res://resources/balance/combat_balance.tres" id="17_combat_balance"]
+[ext_resource type="Resource" path="res://resources/balance/xp_curve.tres" id="18_xp_curve"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
-layers = Array[ExtResource("2_layer_script")]([ExtResource("3_surface")])
+layers = Array[ExtResource("2_layer_script")]([ExtResource("3_surface"), ExtResource("16_stone_depths")])
 resource_types = Array[ExtResource("4_rt_script")]([ExtResource("5_gold"), ExtResource("6_copper"), ExtResource("7_iron")])
 base_stats = ExtResource("8_stats")
 upgrades = Array[ExtResource("12_upgrade_script")]([ExtResource("13_pickaxe"), ExtResource("14_sharpening")])
+combat_balance = ExtResource("17_combat_balance")
+xp_curve = ExtResource("18_xp_curve")
 
 [node name="Background" type="CanvasLayer" parent="."]
 layer = -1
