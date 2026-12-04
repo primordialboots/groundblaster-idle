@@ -2,6 +2,7 @@
 
 [ext_resource type="Resource" path="res://resources/loot_tables/copper_deposit.tres" id="1_loot"]
 [ext_resource type="Script" path="res://scripts/data/BlockData.gd" id="2_block"]
+[ext_resource type="Texture2D" path="res://assets/sprites/blocks/surface/copper_deposit.png" id="3_sprite"]
 
 [resource]
 script = ExtResource("2_block")
@@ -12,3 +13,4 @@ loot_table = ExtResource("1_loot")
 tags = Array[StringName]([&"ore"])
 placeholder_color = Color(0.24, 0.17, 0.14, 1)
 placeholder_accent = Color(0.86, 0.5, 0.24, 1)
+sprite = ExtResource("3_sprite")
