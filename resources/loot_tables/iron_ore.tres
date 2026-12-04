@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="LootTableData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/LootEntryData.gd" id="1_cptna"]
+[ext_resource type="Resource" path="res://resources/resource_types/iron.tres" id="2_caj32"]
+[ext_resource type="Resource" path="res://resources/resource_types/gold.tres" id="3_pg0st"]
+[ext_resource type="Script" path="res://scripts/data/LootTableData.gd" id="4_lqy42"]
+
+[sub_resource type="Resource" id="Resource_g0mfh"]
+script = ExtResource("1_cptna")
+resource = ExtResource("2_caj32")
+max_quantity = 2
+
+[sub_resource type="Resource" id="Resource_5ofps"]
+script = ExtResource("1_cptna")
+resource = ExtResource("3_pg0st")
+min_quantity = 2
+max_quantity = 3
+
+[resource]
+script = ExtResource("4_lqy42")
+id = &"iron_ore"
+entries = Array[ExtResource("1_cptna")]([SubResource("Resource_g0mfh"), SubResource("Resource_5ofps")])

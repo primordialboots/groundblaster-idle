@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BlockData" format=3]
+
+[ext_resource type="Resource" path="res://resources/loot_tables/iron_ore.tres" id="1_fi1h7"]
+[ext_resource type="Script" path="res://scripts/data/BlockData.gd" id="2_w11ji"]
+
+[resource]
+script = ExtResource("2_w11ji")
+id = &"iron_ore"
+display_name = "Iron Ore"
+max_health = 40.0
+loot_table = ExtResource("1_fi1h7")
+placeholder_color = Color(0.3, 0.24, 0.19, 1)
+placeholder_accent = Color(0.7, 0.73, 0.78, 1)
