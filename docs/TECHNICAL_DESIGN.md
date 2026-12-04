@@ -389,11 +389,6 @@ New content Resources:
   ------------------------------------------------------------------------
   Resource             Main fields
   -------------------- ---------------------------------------------------
-  `BiomeData`          `id`, `display_name`, `block_pool` +
-                       `block_weights`, `enemy_pool`, `resource_ids`,
-                       `rule_id` (empty = no rule), `wall_color`,
-                       `backdrop_color`, `background`
-
   `RouteTraitData`     `id`, `display_name`, `icon`, `block_weight_mult`
                        (per block tag), `block_health_mult`,
                        `encounter_rate_mult`, `reward_mult`,
@@ -405,11 +400,11 @@ New content Resources:
   `DepthScalingData`   per-metre health factor, per-metre reward factor,
                        target seconds per metre (tuning reference)
 
-  `LayerData`          adds `biomes` + `biome_weights` (main biome
-  (extended)           first), `lane_count` = 3, `segment_length_m` =
-                       25, `allowed_traits` + `trait_weights`; ground
-                       block weights may shift with depth inside the
-                       layer
+  `LayerData`          is the biome (one biome per layer). Adds
+  (extended)           `lane_count` = 3, `segment_length_m` = 25,
+                       `allowed_traits` + `trait_weights`,
+                       `exclusive_resource_ids`, `rule_id`; ground block
+                       weights may shift with depth inside the layer
   ------------------------------------------------------------------------
 
 Runtime classes (not Resources, no scene dependencies):
@@ -425,11 +420,13 @@ Runtime classes (not Resources, no scene dependencies):
     choice function `(map, position, policy, lantern_range) -> lane`.
     No randomness, no clock; ties keep the current lane.
 -   `SegmentBlockSelector`: replaces the per-layer pick in
-    `BlockSelector` with a per-section pick (biome mix x Trait
+    `BlockSelector` with a per-section pick (layer mix x Trait
     multipliers x depth scaling).
 
-Map seed = hash(world seed, layer id). Save only the seed and the route
-taken, never the whole map.
+Map seed = hash(world seed, layer id, pass number). Save the unlocked
+biomes, the current biome and pass number, and the route taken; never
+the whole map. Travelling to another biome sets the depth to that
+layer's start and starts a new pass.
 
 ### Generated item instance
 
@@ -536,7 +533,8 @@ calculations.
 -   Upgrade levels.
 -   Talent allocations.
 -   Boss unlock/defeat state.
--   Tunnel Map seed and route taken per layer, Route Preference.
+-   Current biome, pass number and route taken; unlocked biomes; Route
+    Preference (including "Stay in this biome").
 -   Settings.
 
 ### Migration

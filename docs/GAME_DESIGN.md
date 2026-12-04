@@ -1,6 +1,6 @@
 # Groundblaster Idle --- Game Design Document
 
-**Version:** 0.2 (routes, biomes, pace and visible pickaxes added)\
+**Version:** 0.3 (biomes are the levels)\
 **Date:** 4 December 2026\
 **Status:** Working design --- decisions marked *Open* require
 confirmation\
@@ -205,8 +205,8 @@ turn the miner into a speed demon and route choices stop mattering.
 Approved approach (4 December 2026):
 
 -   **Several ground types per layer.** Each layer has a set of ground
-    blocks of increasing toughness (example for Surface: Loose Soil,
-    Dirt, Packed Clay, Rootbound Earth). The block mix shifts with depth
+    blocks of increasing toughness (Surface: Loose Soil, Packed Clay,
+    Rootbound Earth; Stone Depths: Soft Stone, Hard Rock, Veined Stone). The block mix shifts with depth
     inside the layer: mostly soft ground at the top, mostly hard ground
     near the Boss Gate. Each new layer starts with a clearly tougher
     set.
@@ -255,7 +255,7 @@ multi-block veins later if the system remains easy to simulate offline.
 The mine is a continuous depth progression divided into themed layers. A
 layer defines: - Start and end depth. - Background and tile palette. -
 Available blocks and drop tables. - Available enemies. - Boss. -
-Resource types. - Ambient effects and audio. - Its biomes and Tunnel Map
+Resource types. - Ambient effects and audio. - Its biome and Tunnel Map
 settings (see below).
 
 A first-pass example (depths are provisional):
@@ -295,15 +295,15 @@ miner continues into the section directly below or moves one lane
 left or right. The last row leads to the layer's Boss Gate. Depth
 stays the main progress measure: every route through a layer is 100 m.
 
--   Each section is a **biome** plus a **Trait** (below).
+-   Each section has a **Trait** (below). The whole map belongs to one
+    biome (see Biomes as levels).
 -   The player does not see the whole map. The **Lantern** workshop
     upgrade sets how many rows ahead are lit (level 0: only the next
     Junction).
 -   In the side view the shaft stays a cutaway. At a Junction, openings
-    with a route sign (Trait icon, biome colour) appear left and right.
+    with a route sign (Trait icon and colour) appear left and right.
     Moving lanes means digging a few blocks diagonally (no depth), then
-    straight down again. Walls and background take the new biome's
-    palette.
+    straight down again.
 -   **Choosing:** about 10 seconds before a Junction (measured with the
     current mining speed, not in metres) a small choice bar appears. If
     the player does not choose, the **Route Preference** chooses.
@@ -312,8 +312,9 @@ stays the main progress measure: every route through a layer is 100 m.
     the Route Preference, without a popup.
 -   The Map panel shows the grid, the route taken and lets the player
     plan ahead for lit Junctions.
--   **One fixed map per layer** per run, generated from a seed (world
-    seed + layer id). A later prestige reset generates new maps.
+-   **A new map per pass.** Each time the miner enters a biome it gets
+    a Tunnel Map generated from a seed (world seed + biome id + pass
+    number), so repeat passes stay varied and stay reproducible.
 
 ### Traits
 
@@ -353,41 +354,59 @@ The miner then returns to the main route.
 -   The Route Preference has an "Include Side Tunnels" switch with a
     content filter.
 
-### Biomes
+### Biomes as levels
 
-Layers are the vertical backbone: a 100 m depth band with a boss, a
-difficulty level and a main theme. **Biomes** are the horizontal
-variation inside a layer. Each layer has a main biome and 1--2 side
-biomes, spread over the Tunnel Map's sections. A biome defines:
+Decided 4 December 2026 (Tim's idea). **Each layer is a biome, and the
+biomes are the game's levels.** The player starts in the first biome.
+Its boss unlocks the next biome, which is harder and holds a new
+resource. Variation inside a biome comes from Traits (and later Side
+Tunnels), not from sub-biomes. A biome defines:
 
 1.  Look: palette, walls, background and ambient sound.
-2.  Blocks: its own block mix, plus one resource found only there.
-3.  Enemies: its own enemy pool.
+2.  Blocks: its own ground types and ores, including resources found
+    only in this biome.
+3.  Enemies: its own enemy pool and boss.
 4.  At most one simple rule, only if it creates a real trade-off.
 
-Examples (names and rules are proposals):
+**Choosing where to dig.** On the Map the player picks any unlocked
+biome; the miner travels to its top. When the miner reaches the bottom
+of a biome whose boss is already beaten, the player chooses: continue
+into the next biome, or start a new pass through this one. For idle
+play the Route Preference has a "Stay in this biome" switch. A player
+who feels too weak for the next biome simply keeps farming the current
+one.
+
+**Biome-specific resources keep old biomes relevant.** Each biome has
+at least one resource found nowhere else, and later upgrades cost
+resources from several biomes. A strong miner breaks old ground in one
+hit (§5), so farming an earlier biome is fast and satisfying.
+
+Biome order and resources (Tim's art and resource brief, 4 December
+2026; see ART_DIRECTION.md for blocks, drops and looks):
 
   -----------------------------------------------------------------------
-  Layer          Biome              Rule                Own resource
-  -------------- ------------------ ------------------- -----------------
-  Surface        Rootsoil (main)    None                None
+  Level  Biome              Exclusive resources      Main purpose
+  ------ ------------------ ------------------------ --------------------
+  1      Surface (Rootsoil) Roots, Copper Ore, Iron  Early and recurring
+                            Ore                      basic upgrades
 
-  Surface        Clay Pits          Soft blocks, little Clay: Lantern
-                                    gold, more Copper   upgrades
+  2      Stone Depths       Stone, Silver Ore        Stronger equipment,
+         (Grey Stone)                                deeper mining
 
-  Stone Depths   Grey Stone (main)  None                None
+  3      Flooded Galleries  Aquamarine               Lantern and map
+                                                     visibility
 
-  Stone Depths   Flooded Galleries  Water blocks: -20%  River Pearl:
-                                    Dig Speed for 3     rings and
-                                    blocks after        jewellery later
-                                    breaking one        
+  4      Fungal Hollow      Fungal Matter, Glow      Utility and special
+                            Spores                   passives
 
-  Stone Depths   Glowcap Grotto     Enemies regenerate  Glowcap: respec
-                                    slowly but drop     or brews later
-                                    loot more often     
+  5+     Deeper biomes      To be decided            ---
   -----------------------------------------------------------------------
 
-Every biome resource needs a clear use before it enters the game (§7).
+Levels 3 and 4 need their own boss and enemies and come after Milestone
+4 (decided 4 December 2026). Flooded Galleries has one rule: passing
+a Deep Water block applies Soaked (-20% Dig Speed for 5 s).
+
+Every resource needs a clear use before it enters the game (§7).
 
 ### Route Preference
 
@@ -403,9 +422,9 @@ predictable. The chooser is deterministic: no randomness, no clock.
 
 -   A layer boss guards the transition to the next major layer.
 -   Defeating the boss unlocks the next layer.
--   The player can continue farming in the current layer. At a closed
-    Boss Gate the miner keeps mining a repeat of the last section, so it
-    stays useful without passing the gate.
+-   The player can keep farming any unlocked biome (see Biomes as
+    levels). At a closed Boss Gate the miner starts a new pass through
+    the current biome, so it stays useful without passing the gate.
 -   The game should clearly show why the next layer is locked and what
     is required.
 
@@ -854,7 +873,10 @@ animation and resumes correctly after victory.
 -   Traits: Calm Passage, Rich Vein, Monster Den, Unstable Tunnel.
 -   Junction choice bar, Map panel and Route Preference.
 -   Lantern upgrade as look-ahead range.
--   Side biomes with their own resource for Surface and Stone Depths.
+-   Biomes as levels: biome select on the Map, "Stay in this biome",
+    a new map per pass, and the Surface and Stone Depths blocks and
+    resources from ART_DIRECTION.md (Roots, Copper Ore, Iron Ore, Stone,
+    Silver Ore).
 -   Ground types per layer, shifting block mix and depth scaling.
 -   Pickaxe look changes every 10 Improved Pickaxe Head levels.
 -   Save/load of the map seed and route taken (with save migration).
@@ -905,7 +927,9 @@ locked boss gate.
 ### Milestone 8 --- Content and polish
 
 -   Additional layers, enemies, bosses and items.
--   Biomes for the deeper layers, biome rules, extra Traits.
+-   Flooded Galleries and Fungal Hollow as biome levels 3 and 4, with
+    bosses, enemies and their resources; then deeper biomes, biome
+    rules, extra Traits.
 -   Art and sound pass.
 -   Balance testing.
 -   Accessibility and UI scaling.
@@ -934,9 +958,10 @@ authored endgame tiers.
 Decided on 4 December 2026 (routes and biomes): a 3-lane Tunnel Map with
 25 m sections; the Route Preference picks after a 10 s timeout and
 mining never pauses; Side Tunnels cost time only and are found with the
-Lantern; biomes vary inside a layer; at a closed Boss Gate the miner
-repeats the last section; one fixed map per layer per run; one resource
-per biome; Tunnel Map is Milestone 4; difficulty grows through ground
+Lantern; biomes are the levels (one biome per layer, no sub-biomes);
+the player can return to any unlocked biome; a new Tunnel Map per pass;
+at a closed Boss Gate the miner starts a new pass; each biome has
+exclusive resources; Tunnel Map is Milestone 4; difficulty grows through ground
 types plus a small depth factor. All in-game terminology is English.
 
 ------------------------------------------------------------------------

@@ -9,30 +9,15 @@ dark-fantasy 2D mining idle RPG.
 
 ## 1. Visual direction
 
-### Recommended direction
+### Direction (decided 4 December 2026)
 
-Detailed pixel art with a darker, earthy fantasy palette.
+The art direction is set by Tim's brief in
+[ART_DIRECTION.md](ART_DIRECTION.md): detailed, atmospheric fantasy
+pixel art with dark, cool terrain (indigo, navy, blue-grey, violet) and
+selective luminous accents (cyan, turquoise, lavender, magenta, some
+amber). ART_DIRECTION.md wins where this guide differs.
 
-Target feel: - Soil, roots, stone and underground structures feel
-tactile. - Ore and crystals provide bright focal points. - The miner and
-enemies have readable silhouettes. - The overall tone is adventurous and
-slightly grim, not cute or overly cartoonish. - Animations are clear and
-satisfying at small scale.
-
-### Suggested palette
-
--   Dirt: dark umber, warm brown.
--   Stone: charcoal, slate and muted grey.
--   Copper: orange-brown.
--   Iron: cool grey.
--   Silver: pale blue-grey.
--   Mithril / magic ore: teal or cyan.
--   Crystal: saturated violet, blue or turquoise.
--   Magma: deep red, orange and restrained yellow highlights.
--   UI: dark charcoal panels, warm neutral text and selective gold
-    accents.
-
-These are art-direction suggestions, not fixed colour values.
+See ART_DIRECTION.md for palettes per biome.
 
 ------------------------------------------------------------------------
 
@@ -229,8 +214,8 @@ Do not collect dozens of enemies before the encounter system is working.
 -   Layer transition effects.
 -   Several ground types per layer with clearly increasing toughness
     (for example Loose Soil, Dirt, Packed Clay, Rootbound Earth).
--   A palette, wall tiles and background per biome (for example
-    Rootsoil, Clay Pits, Flooded Galleries, Glowcap Grotto).
+-   A palette, wall tiles and background per biome level (Surface,
+    Stone Depths, Deep Caverns and deeper).
 -   Junction openings, diagonal tunnel pieces and route signs.
 -   Trait icons (Calm Passage, Rich Vein, Monster Den, Treasure Trail,
     Unstable Tunnel) and Side Tunnel markers for the Map panel.
