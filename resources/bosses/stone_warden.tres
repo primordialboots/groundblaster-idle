@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BossData" format=3]
+
+[ext_resource type="Resource" path="res://resources/loot_tables/stone_warden.tres" id="1_loot"]
+[ext_resource type="Resource" path="res://resources/loot_tables/stone_warden_reward.tres" id="2_reward"]
+[ext_resource type="Script" path="res://scripts/data/BossData.gd" id="3_boss"]
+
+[resource]
+script = ExtResource("3_boss")
+reward_table = ExtResource("2_reward")
+description = "A slab of blue-grey rock that wakes when the Stone Depths run deep. It guards the way further down."
+id = &"stone_warden"
+display_name = "Stone Warden"
+max_life = 400.0
+damage = 11.0
+armor = 20.0
+attack_interval = 2.0
+xp_reward = 150
+loot_table = ExtResource("1_loot")
+placeholder_color = Color(0.42, 0.46, 0.55, 1)
+placeholder_size = Vector2i(32, 36)

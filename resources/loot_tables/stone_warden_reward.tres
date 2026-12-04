@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="LootTableData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/LootEntryData.gd" id="1_entry"]
+[ext_resource type="Resource" path="res://resources/resource_types/gold.tres" id="2_gold"]
+[ext_resource type="Resource" path="res://resources/resource_types/stone.tres" id="3_stone"]
+[ext_resource type="Resource" path="res://resources/resource_types/silver.tres" id="4_silver"]
+[ext_resource type="Script" path="res://scripts/data/LootTableData.gd" id="5_table"]
+
+[sub_resource type="Resource" id="Entry_gold"]
+script = ExtResource("1_entry")
+resource = ExtResource("2_gold")
+min_quantity = 300
+max_quantity = 300
+
+[sub_resource type="Resource" id="Entry_stone"]
+script = ExtResource("1_entry")
+resource = ExtResource("3_stone")
+min_quantity = 30
+max_quantity = 30
+
+[sub_resource type="Resource" id="Entry_silver"]
+script = ExtResource("1_entry")
+resource = ExtResource("4_silver")
+min_quantity = 15
+max_quantity = 15
+
+[resource]
+script = ExtResource("5_table")
+id = &"stone_warden_reward"
+entries = Array[ExtResource("1_entry")]([SubResource("Entry_gold"), SubResource("Entry_stone"), SubResource("Entry_silver")])

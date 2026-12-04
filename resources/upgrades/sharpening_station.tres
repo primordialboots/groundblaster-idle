@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/data/UpgradeData.gd" id="4_vv4k6"]
 [ext_resource type="Resource" path="res://resources/resource_types/roots.tres" id="5_roots"]
 [ext_resource type="Resource" path="res://resources/resource_types/stone.tres" id="6_stone"]
+[ext_resource type="Resource" path="res://resources/resource_types/silver.tres" id="7_silver"]
 
 [sub_resource type="Resource" id="Resource_ll166"]
 script = ExtResource("1_r7deg")
@@ -34,6 +35,13 @@ base_amount = 8.0
 growth = 1.3
 start_level = 4
 
+[sub_resource type="Resource" id="Cost_silver"]
+script = ExtResource("1_r7deg")
+resource = ExtResource("7_silver")
+base_amount = 4.0
+growth = 1.3
+start_level = 8
+
 [resource]
 script = ExtResource("4_vv4k6")
 id = &"sharpening_station"
@@ -42,6 +50,6 @@ description = "Keeps the pickaxe edge keen. Each level: +15% Dig Speed."
 stat = "dig_hits_per_second"
 effect_per_level = 0.15
 effect_compounds = true
-costs = Array[ExtResource("1_r7deg")]([SubResource("Resource_ll166"), SubResource("Cost_roots"), SubResource("Resource_wmlee"), SubResource("Cost_stone")])
+costs = Array[ExtResource("1_r7deg")]([SubResource("Resource_ll166"), SubResource("Cost_roots"), SubResource("Resource_wmlee"), SubResource("Cost_stone"), SubResource("Cost_silver")])
 max_level = 25
 sort_order = 1

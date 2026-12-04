@@ -160,7 +160,10 @@ func test_run_crosses_junctions_and_records_route() -> void:
 	assert_eq(state.route.layer_id, &"surface")
 	assert_eq(state.route.pass_number, 1)
 	assert_eq(state.route.lane, 1, "starts in the middle lane")
-	sim.advance(30.0)
+	var t := 0.0
+	while not sim.mining.at_bottom() and t < 60.0:
+		sim.advance(RunSimulation.STEP)
+		t += RunSimulation.STEP
 	assert_true(state.depth >= 99.0, "reached the gate (%.0f)" % state.depth)
 	assert_eq(passed.size(), 3, "three Junctions in a 4-row layer")
 	assert_eq(state.route.taken.size(), 4, "a lane per row")
@@ -260,8 +263,11 @@ func test_entering_next_layer_starts_a_pass_there() -> void:
 	var state := MineState.new()
 	state.defeated_bosses[&"burrowing_golem"] = true
 	var sim := _sim(state)
-	sim.advance(40.0)
-	assert_true(state.depth > 100.0)
+	var t := 0.0
+	while state.route.layer_id != &"stone_depths" and t < 60.0:
+		sim.advance(RunSimulation.STEP)
+		t += RunSimulation.STEP
+	assert_true(state.depth >= 100.0)
 	assert_eq(state.route.layer_id, &"stone_depths")
 	assert_eq(int(state.route.passes[&"surface"]), 1)
 	assert_eq(int(state.route.passes[&"stone_depths"]), 1)

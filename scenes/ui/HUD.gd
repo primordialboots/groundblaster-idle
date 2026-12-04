@@ -89,11 +89,15 @@ func _process(delta: float) -> void:
 	_xp_bar.value = state.xp
 	_xp_bar.tooltip_text = "XP %d / %d   Talent points: %d" % [state.xp, need, state.talent_points]
 	# Boss gate
+	var layer := state.current_layer
+	if layer != null:
+		var bottom := "Boss Gate" if _sim.gate_layer == layer else ("new pass" if not is_inf(_sim.pass_cap()) else "next biome")
+		_next_label.text = "Pass %d. At %d m: %s" % [state.route.pass_number, layer.end_depth + 1, bottom]
 	var boss := _sim.gate_boss()
 	if boss == null:
 		_boss_label.text = "No boss ahead"
 	elif _sim.at_gate():
-		_boss_label.text = "Boss gate: %s" % boss.display_name
+		_boss_label.text = "Boss Gate reached: %s\nFight it when you are ready." % boss.display_name
 	else:
 		_boss_label.text = "Boss at %d m: %s" % [int(_sim.gate_layer.gate_depth()), boss.display_name]
 	_challenge_button.visible = _sim.can_challenge_boss()
@@ -353,4 +357,3 @@ func _on_layer_changed(layer: LayerData) -> void:
 	if layer == null:
 		return
 	_layer_label.text = layer.display_name
-	_next_label.text = "Layer ends at %d m" % (layer.end_depth + 1)

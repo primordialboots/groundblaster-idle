@@ -11,6 +11,9 @@ signal queue_changed
 ## The queue ran out at a Junction: the run needs a lane choice
 ## (RunSimulation's JUNCTION mode) before mining continues.
 signal junction_reached(depth: float)
+## Depth reached depth_cap (the bottom of the biome on this pass). The
+## simulation starts a new pass or a fight; nothing is mined meanwhile.
+signal bottom_reached(depth: float)
 
 ## Hard cap per advance() call so a huge delta can never stall a frame.
 const MAX_HITS_PER_ADVANCE := 1000
@@ -25,8 +28,9 @@ var selector: BlockSelector
 var rng: Rng
 var lookahead: int
 
-## Depth cannot go past this (a boss gate). Mining continues ("farming the
-## layer") but depth stays at the cap. INF = no gate.
+## Depth cannot go past this: the bottom of the biome on this pass (a
+## closed Boss Gate, or the miner stays in the biome). Mining stops there
+## until RunSimulation starts a new pass. INF = digs on into the next biome.
 var depth_cap: float = INF
 ## While true, advance() does nothing (e.g. during combat).
 var paused: bool = false
@@ -50,7 +54,8 @@ var side_blocks_left: int = 0
 var _side_unqueued: int = 0
 
 
-func _init(p_state: MineState, p_stats: MinerStats, p_selector: BlockSelector, p_rng: Rng, p_lookahead: int = DEFAULT_LOOKAHEAD, p_navigator: TunnelNavigator = null) -> void:
+func _init(p_state: MineState, p_stats: MinerStats, p_selector: BlockSelector, p_rng: Rng, p_lookahead: int = DEFAULT_LOOKAHEAD, p_navigator: TunnelNavigator = null, p_depth_cap: float = INF) -> void:
+	depth_cap = p_depth_cap
 	state = p_state
 	stats = p_stats
 	selector = p_selector
@@ -94,6 +99,24 @@ func set_depth(new_depth: float) -> void:
 ## (e.g. after a boss gate opens).
 func rebuild_queue() -> void:
 	_rebuild_queue()
+
+
+## Changes the bottom of this pass; rebuilds the queue when it moved.
+func set_depth_cap(cap: float) -> void:
+	if cap == depth_cap:
+		return
+	depth_cap = cap
+	if state.depth > cap:
+		state.depth = cap
+	# Only when blocks are queued past the new bottom (or none are queued
+	# while the old bottom held the miner) does the queue need rebuilding.
+	if not waiting_at_junction and (_queue_depth > cap + 0.0001 or current_block == null):
+		_rebuild_queue()
+
+
+## True when the miner stands at the bottom of a capped pass.
+func at_bottom() -> bool:
+	return not is_inf(depth_cap) and is_at_cap()
 
 
 ## After the lane choice at a Junction: fill the queue for the new section.
@@ -166,6 +189,11 @@ func _rebuild_queue() -> void:
 	state.current_layer = selector.layer_for_depth(_pick_depth(state.depth))
 	_junction_stop = navigator.next_junction_depth(state.depth) if navigator != null else INF
 	_side_unqueued = side_blocks_left
+	if at_bottom():
+		current_block = null
+		_queue_depth = state.depth
+		queue_changed.emit()
+		return
 	var first := selector.pick_block(_pick_depth(state.depth), rng, _trait_at(_pick_depth(state.depth)))
 	current_block = _make_state(first) if first != null else null
 	_queue_depth = state.depth + _queued_depth_value(first)
@@ -181,6 +209,11 @@ func _advance_queue() -> void:
 		waiting_at_junction = true
 		queue_changed.emit()
 		junction_reached.emit(state.depth)
+		return
+	if upcoming.is_empty() and at_bottom():
+		current_block = null
+		queue_changed.emit()
+		bottom_reached.emit(state.depth)
 		return
 	if upcoming.is_empty():
 		current_block = null
@@ -220,7 +253,7 @@ func _trait_at(depth: float) -> RouteTraitData:
 func _fill_queue() -> void:
 	# The queue stops at the next Junction: what lies beyond depends on
 	# the lane chosen there.
-	while upcoming.size() < lookahead and _queue_depth < _junction_stop - 0.0001:
+	while upcoming.size() < lookahead and _queue_depth < _junction_stop - 0.0001 and _queue_depth < depth_cap - 0.0001:
 		var next := selector.pick_block(_pick_depth(_queue_depth), rng, _trait_at(_pick_depth(_queue_depth)))
 		if next == null:
 			return

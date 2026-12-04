@@ -81,7 +81,7 @@ func _build() -> void:
 	_depth_spin = _spin(box, "Depth (m)", 0, 100000, 1, _run.state.depth)
 	var go := Button.new()
 	go.text = "Set depth"
-	go.pressed.connect(func() -> void: _run.set_depth(_depth_spin.value))
+	go.pressed.connect(func() -> void: _go_to(_depth_spin.value))
 	box.add_child(go)
 
 	var combat_row := HBoxContainer.new()
@@ -94,7 +94,7 @@ func _build() -> void:
 	boss.text = "Go to boss gate"
 	boss.pressed.connect(func() -> void:
 		if _main.sim.gate_layer != null:
-			_run.set_depth(_main.sim.gate_layer.gate_depth()))
+			_go_to(_main.sim.gate_layer.gate_depth() - 0.5))
 	combat_row.add_child(boss)
 	var xp := Button.new()
 	xp.text = "+50 XP"
@@ -157,3 +157,12 @@ func _spin(parent: Control, caption: String, min_v: float, max_v: float, step: f
 	spin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(spin)
 	return spin
+
+
+## Travels to the depth's biome first when it is another unlocked biome.
+func _go_to(depth: float) -> void:
+	var sim: RunSimulation = _main.sim
+	var layer := sim.selector.layer_for_depth(depth)
+	if layer != null and layer != sim.state.current_layer and sim.is_unlocked(layer):
+		sim.travel_to(layer)
+	_run.set_depth(depth)
