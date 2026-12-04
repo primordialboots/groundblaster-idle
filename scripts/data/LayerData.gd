@@ -17,6 +17,15 @@ extends Resource
 ## the Boss Gate. Empty = the mix stays the same.
 @export var block_weights_bottom: Array[float] = []
 
+@export_group("Tunnel Map")
+## Lanes side by side (GAME_DESIGN §6 "Tunnel Map"). 0 = a plain shaft.
+@export var lane_count: int = 3
+## Metres per section; a Junction sits at the end of each section.
+@export var segment_length_m: int = 25
+## Traits the map generator may place, and their weights (same order).
+@export var allowed_traits: Array[RouteTraitData] = []
+@export var trait_weights: Array[float] = []
+
 @export_group("Encounters")
 ## Regular enemies of this layer and their relative weights (same order).
 @export var enemy_pool: Array[EnemyData] = []
@@ -69,3 +78,28 @@ func get_enemy_weight(index: int) -> float:
 ## First metre past this layer; the boss gate sits here.
 func gate_depth() -> float:
 	return float(end_depth + 1)
+
+
+## Sections (rows) of this layer's Tunnel Map.
+func row_count() -> int:
+	if segment_length_m <= 0:
+		return 1
+	return maxi(ceili(float(end_depth + 1 - start_depth) / segment_length_m), 1)
+
+
+## True when this layer has a Tunnel Map (lanes and Traits).
+func has_map() -> bool:
+	return lane_count > 0 and not allowed_traits.is_empty()
+
+
+## Section index for a depth inside this layer (0..row_count()-1).
+func row_for_depth(depth: float) -> int:
+	if segment_length_m <= 0:
+		return 0
+	return clampi(int(floor((depth - start_depth) / segment_length_m)), 0, row_count() - 1)
+
+
+func get_trait_weight(index: int) -> float:
+	if index < trait_weights.size():
+		return trait_weights[index]
+	return 1.0

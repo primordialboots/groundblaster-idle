@@ -3,19 +3,22 @@ extends RefCounted
 ## Converts run state to and from a versioned save dictionary
 ## (TECHNICAL_DESIGN §10). Pure: no file access, no autoloads.
 ##
-## Version 2 layout (v1 had no "player" or "bosses_defeated"):
+## Version 3 layout (v1 had no "player" or "bosses_defeated"; v2 no "route"):
 ## {
-##   "version": 2,
+##   "version": 3,
 ##   "saved_at": <unix seconds, int>,
 ##   "mine": { "depth": float, "max_depth": float, "blocks_broken": int },
 ##   "resources": { "<resource id>": int, ... },
 ##   "upgrades": { "<upgrade id>": int, ... },
 ##   "player": { "level": int, "xp": int, "talent_points": int, "life": float },
 ##   "bosses_defeated": [ "<boss id>", ... ],
+##   "route": { "world_seed": int, "layer": "<layer id>", "pass": int,
+##              "lane": int, "taken": [int, ...], "passes": { "<layer id>": int },
+##              "policy": { "order": [ "<trait id>", ... ], "avoid_unstable": bool } },
 ##   "settings": {}
 ## }
 
-const CURRENT_VERSION := 2
+const CURRENT_VERSION := 3
 
 
 static func to_dict(state: MineState, saved_at: int) -> Dictionary:
@@ -43,6 +46,7 @@ static func to_dict(state: MineState, saved_at: int) -> Dictionary:
 			"life": maxf(state.miner_life, 0.0),
 		},
 		"bosses_defeated": state.defeated_bosses.keys().map(func(id: StringName) -> String: return String(id)),
+		"route": state.route.to_dict(),
 		"settings": {},
 	}
 
@@ -50,7 +54,8 @@ static func to_dict(state: MineState, saved_at: int) -> Dictionary:
 ## Validates `data` (already migrated to CURRENT_VERSION) and writes it into
 ## `state`. Unknown ids are dropped with a warning; numbers are clamped.
 ## Returns an empty string on success, or the reason the data was rejected.
-static func apply(data: Dictionary, state: MineState, known_resource_ids: Array, known_upgrades: Dictionary, known_boss_ids: Array = []) -> String:
+## Route data for unknown layers is dropped (the miner starts a fresh pass).
+static func apply(data: Dictionary, state: MineState, known_resource_ids: Array, known_upgrades: Dictionary, known_boss_ids: Array = [], known_layer_ids: Array = [], known_trait_ids: Array = []) -> String:
 	if int(data.get("version", -1)) != CURRENT_VERSION:
 		return "unsupported version %s" % str(data.get("version"))
 	var mine = data.get("mine")
@@ -113,6 +118,7 @@ static func apply(data: Dictionary, state: MineState, known_resource_ids: Array,
 	state.talent_points = talent_points
 	state.miner_life = life
 	state.defeated_bosses = bosses
+	state.route = RouteState.from_dict(data.get("route"), known_layer_ids, known_trait_ids)
 	return ""
 
 

@@ -8,6 +8,9 @@ extends RefCounted
 signal block_hit(block: BlockState, result: MiningHitResult)
 signal block_broken(block: BlockData, drops: Dictionary)
 signal queue_changed
+## The queue ran out at a Junction: the run needs a lane choice
+## (RunSimulation's JUNCTION mode) before mining continues.
+signal junction_reached(depth: float)
 
 ## Hard cap per advance() call so a huge delta can never stall a frame.
 const MAX_HITS_PER_ADVANCE := 1000
@@ -27,6 +30,10 @@ var lookahead: int
 var depth_cap: float = INF
 ## While true, advance() does nothing (e.g. during combat).
 var paused: bool = false
+## Tunnel Map rules (Traits, Junctions). null = a plain shaft.
+var navigator: TunnelNavigator
+## True while the miner stands at a Junction waiting for a lane.
+var waiting_at_junction: bool = false
 
 var current_block: BlockState
 ## Upcoming block definitions, nearest first (excludes current_block).
@@ -35,14 +42,17 @@ var upcoming: Array[BlockData] = []
 var _hit_timer: float = 0.0
 ## Depth at which the last queued block starts; used to pick layers ahead.
 var _queue_depth: float = 0.0
+## The queue fills only up to this Junction (INF = no Junction ahead).
+var _junction_stop: float = INF
 
 
-func _init(p_state: MineState, p_stats: MinerStats, p_selector: BlockSelector, p_rng: Rng, p_lookahead: int = DEFAULT_LOOKAHEAD) -> void:
+func _init(p_state: MineState, p_stats: MinerStats, p_selector: BlockSelector, p_rng: Rng, p_lookahead: int = DEFAULT_LOOKAHEAD, p_navigator: TunnelNavigator = null) -> void:
 	state = p_state
 	stats = p_stats
 	selector = p_selector
 	rng = p_rng
 	lookahead = maxi(p_lookahead, 0)
+	navigator = p_navigator
 	_rebuild_queue()
 
 
@@ -81,6 +91,12 @@ func rebuild_queue() -> void:
 	_rebuild_queue()
 
 
+## After the lane choice at a Junction: fill the queue for the new section.
+func continue_after_junction() -> void:
+	waiting_at_junction = false
+	_rebuild_queue()
+
+
 func is_at_cap() -> bool:
 	return state.depth >= depth_cap - TIME_EPSILON
 
@@ -97,6 +113,9 @@ func _do_hit() -> void:
 	var result := MiningService.hit(block, stats, rng)
 	if result.broke_block:
 		result.drops = selector.scale_drops(result.drops, state.depth, rng)
+		var route_trait := _trait_at(state.depth)
+		if route_trait != null:
+			result.drops = route_trait.apply_to_drops(result.drops, block.data, rng)
 	block_hit.emit(block, result)
 	if not result.broke_block:
 		return
@@ -111,8 +130,10 @@ func _do_hit() -> void:
 
 func _rebuild_queue() -> void:
 	upcoming.clear()
+	waiting_at_junction = false
 	state.current_layer = selector.layer_for_depth(_pick_depth(state.depth))
-	var first := selector.pick_block(_pick_depth(state.depth), rng)
+	_junction_stop = navigator.next_junction_depth(state.depth) if navigator != null else INF
+	var first := selector.pick_block(_pick_depth(state.depth), rng, _trait_at(_pick_depth(state.depth)))
 	current_block = _make_state(first) if first != null else null
 	_queue_depth = state.depth + (first.depth_value if first != null else 0.0)
 	_fill_queue()
@@ -122,6 +143,12 @@ func _rebuild_queue() -> void:
 func _advance_queue() -> void:
 	if upcoming.is_empty():
 		_fill_queue()
+	if upcoming.is_empty() and state.depth >= _junction_stop - 0.0001:
+		current_block = null
+		waiting_at_junction = true
+		queue_changed.emit()
+		junction_reached.emit(state.depth)
+		return
 	if upcoming.is_empty():
 		current_block = null
 		push_error("MiningRun: no block available at depth %s" % state.depth)
@@ -131,14 +158,26 @@ func _advance_queue() -> void:
 	queue_changed.emit()
 
 
-## Runtime block at the current depth, with the depth factor on its health.
+## Runtime block at the current depth, with the depth factor and the
+## section's Trait on its health.
 func _make_state(data: BlockData) -> BlockState:
-	return BlockState.new(data, selector.health_multiplier(_pick_depth(state.depth)))
+	var depth := _pick_depth(state.depth)
+	var mult := selector.health_multiplier(depth)
+	var route_trait := _trait_at(depth)
+	if route_trait != null:
+		mult *= route_trait.block_health_mult
+	return BlockState.new(data, mult)
+
+
+func _trait_at(depth: float) -> RouteTraitData:
+	return navigator.trait_at(depth) if navigator != null else null
 
 
 func _fill_queue() -> void:
-	while upcoming.size() < lookahead:
-		var next := selector.pick_block(_pick_depth(_queue_depth), rng)
+	# The queue stops at the next Junction: what lies beyond depends on
+	# the lane chosen there.
+	while upcoming.size() < lookahead and _queue_depth < _junction_stop - 0.0001:
+		var next := selector.pick_block(_pick_depth(_queue_depth), rng, _trait_at(_pick_depth(_queue_depth)))
 		if next == null:
 			return
 		upcoming.append(next)

@@ -12,8 +12,12 @@ signal encounter_ended(encounter: CombatEncounter, victory: bool, drops: Diction
 signal xp_gained(amount: int, levels_gained: int)
 signal boss_defeated(boss: BossData, unlocked_layer: LayerData)
 signal gate_changed
+## The miner passed a Junction (GAME_DESIGN §6). from/to are lanes.
+signal junction_passed(row: int, from_lane: int, to_lane: int, route_trait: RouteTraitData)
 
-enum Mode { MINING, COMBAT, RECOVERING }
+## JUNCTION: the block queue ran out at a Junction and the run takes a lane
+## (player plan or Route Preference) before mining continues.
+enum Mode { MINING, COMBAT, RECOVERING, JUNCTION }
 
 ## Simulation step in seconds. Small enough that at most one hit or attack
 ## normally happens per step, so the order of events is well defined.
@@ -28,6 +32,7 @@ var rng: Rng
 var balance: CombatBalanceData
 var xp_curve: XpCurveData
 var mining: MiningRun
+var navigator: TunnelNavigator
 
 var mode: Mode = Mode.MINING
 var encounter: CombatEncounter
@@ -50,7 +55,8 @@ func _init(p_state: MineState, p_stats: MinerStats, p_selector: BlockSelector, p
 	if state.miner_life < 0.0 or state.miner_life > stats.max_life:
 		state.miner_life = stats.max_life
 	_update_gate(false)
-	mining = MiningRun.new(state, stats, selector, rng)
+	navigator = TunnelNavigator.new(state, selector, rng)
+	mining = MiningRun.new(state, stats, selector, rng, MiningRun.DEFAULT_LOOKAHEAD, navigator)
 	mining.depth_cap = _gate_cap()
 	mining.block_broken.connect(_on_block_broken)
 
@@ -122,7 +128,13 @@ func _step(dt: float) -> void:
 	match mode:
 		Mode.MINING:
 			_regen(dt)
-			mining.advance(dt)
+			if mining.waiting_at_junction:
+				_set_mode(Mode.JUNCTION)
+			else:
+				mining.advance(dt)
+		Mode.JUNCTION:
+			_regen(dt)
+			_take_junction()
 		Mode.COMBAT:
 			var outcome := encounter.step(dt, stats, state, balance, rng)
 			if outcome == CombatEncounter.Outcome.VICTORY:
@@ -139,6 +151,18 @@ func _step(dt: float) -> void:
 					_start_encounter(enemy)
 				else:
 					_set_mode(Mode.MINING)
+
+
+## Takes the lane at the waiting Junction and resumes mining. Later the
+## choice bar (4c) can hold the run here until the player chooses.
+func _take_junction() -> void:
+	if not mining.waiting_at_junction:
+		_set_mode(Mode.MINING)
+		return
+	var result := navigator.resolve_junction(state.depth)
+	mining.continue_after_junction()
+	_set_mode(Mode.MINING)
+	junction_passed.emit(int(result["row"]), int(result["from"]), int(result["to"]), result["trait"])
 
 
 func _regen(dt: float) -> void:

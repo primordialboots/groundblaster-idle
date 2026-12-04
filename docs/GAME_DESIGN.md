@@ -342,6 +342,11 @@ keep their meaning at every power level. Starting values for testing:
 Every row offers at least one Calm Passage, and neighbouring sections
 are never identical.
 
+Status (4 December 2026): Milestone 4 ships Calm Passage, Rich Vein and
+Unstable Tunnel. Monster Den is dropped while there are no regular
+enemies; Unstable Tunnel's "stronger enemies" cost goes with it.
+Treasure Trail arrives with loot and Side Tunnels in Milestone 5.
+
 ### Side Tunnels
 
 A Side Tunnel is a short dead end (5--10 blocks) beside a section. It

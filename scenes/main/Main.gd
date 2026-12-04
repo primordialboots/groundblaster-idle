@@ -55,6 +55,7 @@ func _ready() -> void:
 	_hud.challenge_pressed.connect(_on_challenge_pressed)
 	sim.xp_gained.connect(_on_xp_gained)
 	sim.boss_defeated.connect(_on_boss_defeated)
+	sim.junction_passed.connect(_on_junction_passed)
 	_upgrades_panel.setup(upgrade_service, _base, stats, resource_types)
 	EventBus.resource_changed.connect(_on_resource_changed)
 	_update_badge()
@@ -98,6 +99,15 @@ func _load_save() -> void:
 		if layer.boss != null:
 			boss_ids.append(layer.boss.id)
 	SaveManager.known_boss_ids = boss_ids
+	var layer_ids: Array = []
+	var trait_ids: Array = []
+	for layer in layers:
+		layer_ids.append(layer.id)
+		for t in layer.allowed_traits:
+			if t != null and not t.id in trait_ids:
+				trait_ids.append(t.id)
+	SaveManager.known_layer_ids = layer_ids
+	SaveManager.known_trait_ids = trait_ids
 	SaveManager.load_game()
 
 
@@ -117,6 +127,15 @@ func _on_xp_gained(_amount: int, levels: int) -> void:
 
 func _on_boss_defeated(_boss: BossData, _layer: LayerData) -> void:
 	SaveManager.save_game()
+
+
+func _on_junction_passed(_row: int, from_lane: int, to_lane: int, route_trait: RouteTraitData) -> void:
+	var step := "Straight on" if to_lane == from_lane else ("Left" if to_lane < from_lane else "Right")
+	var text := "Junction: %s" % step
+	if route_trait != null:
+		text += "\n%s" % route_trait.display_name
+	var miner_pos := _shaft.get_global_transform_with_canvas() * (_shaft.miner.position + Vector2(0, -40))
+	_hud.show_text(miner_pos, text, route_trait.color if route_trait != null else UiStyle.ACCENT)
 
 
 func _on_upgrade_purchased(upgrade: UpgradeData, _new_level: int) -> void:

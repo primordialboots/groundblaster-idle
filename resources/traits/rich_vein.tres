@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RouteTraitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/RouteTraitData.gd" id="1_tr"]
+
+[resource]
+script = ExtResource("1_tr")
+id = &"rich_vein"
+display_name = "Rich Vein"
+description = "Ore blocks twice as often. Plain ground gives less gold."
+weighted_tag = &"ore"
+tag_weight_mult = 2.0
+untagged_gold_mult = 0.6
+color = Color(0.35, 0.85, 0.85, 1)

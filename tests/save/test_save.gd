@@ -90,7 +90,7 @@ func test_v1_save_migrates_to_v2() -> void:
 		"resources": {"gold": 10}, "upgrades": {"power": 2}, "settings": {},
 	}
 	var migrated := SaveMigrations.migrate(v1)
-	assert_eq(int(migrated["version"]), 2)
+	assert_eq(int(migrated["version"]), SaveSchema.CURRENT_VERSION)
 	var s := MineState.new()
 	assert_eq(SaveSchema.apply(migrated, s, [&"gold"], _known_upgrades(), []), "")
 	assert_eq(s.level, 1)

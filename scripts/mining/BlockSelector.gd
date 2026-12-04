@@ -27,14 +27,18 @@ func layer_for_depth(depth: float) -> LayerData:
 	return result
 
 
-func pick_block(depth: float, rng: Rng) -> BlockData:
+## `route_trait` (may be null) scales the weights of tagged blocks.
+func pick_block(depth: float, rng: Rng, route_trait: RouteTraitData = null) -> BlockData:
 	var layer := layer_for_depth(depth)
 	if layer == null or layer.block_pool.is_empty():
 		push_error("BlockSelector: no layer or empty block pool at depth %s" % depth)
 		return null
 	var weights: Array[float] = []
 	for i in layer.block_pool.size():
-		weights.append(layer.get_weight_at(i, depth))
+		var w := layer.get_weight_at(i, depth)
+		if route_trait != null:
+			w *= route_trait.weight_mult_for(layer.block_pool[i])
+		weights.append(w)
 	var index := rng.weighted_index(weights)
 	if index < 0:
 		index = 0

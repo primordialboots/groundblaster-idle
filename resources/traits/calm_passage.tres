@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="RouteTraitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/RouteTraitData.gd" id="1_tr"]
+
+[resource]
+script = ExtResource("1_tr")
+id = &"calm_passage"
+display_name = "Calm Passage"
+description = "Normal ground. No bonus, no risk."
+is_baseline = true
+color = Color(0.55, 0.62, 0.78, 1)

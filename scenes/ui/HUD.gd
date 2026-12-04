@@ -31,6 +31,7 @@ var _boss_bar: ProgressBar
 var _boss_bar_label: Label
 var _sim: RunSimulation
 var _pace_label: Label
+var _section_label: Label
 var _pace := PaceMeter.new(30.0)
 var _pace_clock: float = 0.0
 var _pace_sample_timer: float = 0.0
@@ -65,6 +66,7 @@ func _process(delta: float) -> void:
 	var state := _sim.state
 	var stats := _sim.stats
 	_update_pace(delta)
+	_update_section()
 	_life_bar.max_value = stats.max_life
 	_life_bar.value = maxf(state.miner_life, 0.0)
 	if _sim.mode == RunSimulation.Mode.RECOVERING:
@@ -218,6 +220,9 @@ func _build_depth_panel() -> void:
 	_layer_progress.add_theme_stylebox_override("fill", fill)
 	_layer_progress.add_theme_stylebox_override("background", bg)
 	box.add_child(_layer_progress)
+	_section_label = UiStyle.label("", 20)
+	_section_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	box.add_child(_section_label)
 	_next_label = UiStyle.label("", 20, UiStyle.TEXT_DIM)
 	box.add_child(_next_label)
 	_boss_label = UiStyle.label("", 20, Color(1.0, 0.55, 0.45))
@@ -271,6 +276,24 @@ func _build_nav_bar() -> void:
 	_challenge_button.visible = false
 	_challenge_button.pressed.connect(func() -> void: challenge_pressed.emit())
 	row.add_child(_challenge_button)
+
+
+const LANE_NAMES := ["Left", "Middle", "Right"]
+
+
+## Tunnel Map position: section, lane and the section's Trait (GAME_DESIGN §6).
+func _update_section() -> void:
+	var nav := _sim.navigator
+	var t := nav.current_trait()
+	var layer := nav.current_layer()
+	if t == null or layer == null:
+		_section_label.text = ""
+		return
+	var lane := _sim.state.route.lane
+	var lane_name: String = LANE_NAMES[lane] if lane < LANE_NAMES.size() else "Lane %d" % (lane + 1)
+	_section_label.text = "Section %d/%d, %s lane\n%s" % [layer.row_for_depth(_sim.state.depth) + 1, layer.row_count(), lane_name, t.display_name]
+	_section_label.add_theme_color_override("font_color", t.color)
+	_section_label.tooltip_text = t.description
 
 
 ## Metres per minute and hits per block (GAME_DESIGN §5 feedback).
