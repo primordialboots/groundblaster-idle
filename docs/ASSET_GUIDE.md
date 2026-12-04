@@ -206,6 +206,11 @@ Do not spend days collecting assets before the first mining loop works.
 Required animations: - Idle. - Mining / pickaxe swing. - Hit reaction. -
 Attack. - Victory. - Defeat (optional). - Boss interaction (optional).
 
+The pickaxe is a separate sprite layered on the miner (hand anchor per
+animation frame), so every pickaxe type is visible without redrawing the
+miner. Plan several pickaxe tiers with distinct silhouettes; rarity can
+use a glow or tint.
+
 ### Enemies
 
 Start with a small set: - Slime. - Cave crawler or bat. - Skeleton
@@ -222,6 +227,13 @@ Do not collect dozens of enemies before the encounter system is working.
 -   Roots, bones, crystals and cave props.
 -   Background rock layers.
 -   Layer transition effects.
+-   Several ground types per layer with clearly increasing toughness
+    (for example Loose Soil, Dirt, Packed Clay, Rootbound Earth).
+-   A palette, wall tiles and background per biome (for example
+    Rootsoil, Clay Pits, Flooded Galleries, Glowcap Grotto).
+-   Junction openings, diagonal tunnel pieces and route signs.
+-   Trait icons (Calm Passage, Rich Vein, Monster Den, Treasure Trail,
+    Unstable Tunnel) and Side Tunnel markers for the Map panel.
 
 ### Items and UI
 

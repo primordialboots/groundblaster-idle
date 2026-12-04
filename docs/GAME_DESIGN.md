@@ -1,6 +1,6 @@
 # Groundblaster Idle --- Game Design Document
 
-**Version:** 0.1\
+**Version:** 0.2 (routes, biomes, pace and visible pickaxes added)\
 **Date:** 4 December 2026\
 **Status:** Working design --- decisions marked *Open* require
 confirmation\
@@ -117,11 +117,13 @@ ordinary encounters, although it may kill them more slowly.
 **Centre --- shaft** - Miner sprite and mining animation. - Current
 block and block health. - Ore/block visuals and destruction effects. -
 Enemy entering the tunnel when an encounter starts. - Damage numbers,
-loot drops and discovery effects.
+loot drops and discovery effects. - Junction choice bar when a Junction
+is near (§6). - The equipped pickaxe, visible in the miner's hands
+(§10).
 
 **Left --- depth ruler** - Current depth in metres. - Current layer
-name. - Progress to next layer. - Marker for next boss. - Optional
-milestone markers.
+name. - Progress to next layer. - Marker for next boss. - Marker for
+the next Junction. - Optional milestone markers.
 
 **Top --- resource bar** - Gold. - Currently relevant ores. - Gems /
 rare currencies when unlocked. - Miner level and XP bar.
@@ -131,7 +133,8 @@ Enemy and boss defeats. - Level-ups and unlocks. - Keep the log concise;
 allow expansion for history.
 
 **Bottom --- navigation** - Gear. - Talents. - Upgrades. - Workshop. -
-Map / layer overview. - Badges for available upgrades, unspent points
+Map (the Tunnel Map of the current layer, route planning and Route
+Preference, §6). - Badges for available upgrades, unspent points
 and new items.
 
 ### UX principles
@@ -195,6 +198,46 @@ need.
 -   **Special block:** layer-specific mechanic, introduced only when it
     adds a meaningful decision.
 
+### Ground types and depth scaling
+
+The mine must get harder as the miner gets stronger, otherwise upgrades
+turn the miner into a speed demon and route choices stop mattering.
+Approved approach (4 December 2026):
+
+-   **Several ground types per layer.** Each layer has a set of ground
+    blocks of increasing toughness (example for Surface: Loose Soil,
+    Dirt, Packed Clay, Rootbound Earth). The block mix shifts with depth
+    inside the layer: mostly soft ground at the top, mostly hard ground
+    near the Boss Gate. Each new layer starts with a clearly tougher
+    set.
+-   **A small depth factor.** Block health is `max_health` times a small
+    per-metre factor from a balance resource. It smooths the steps
+    between ground types.
+-   **Target pace.** With power that matches the current depth, one
+    metre takes about 4 seconds. This is a tuning target, not a hard
+    rule.
+-   **Rewards scale too.** Tougher ground yields more gold, so going
+    deeper stays worthwhile.
+
+### Upgrade feel: the sawtooth
+
+Upgrades must stay noticeable. Power grows in steps (each upgrade);
+toughness grows slowly (per metre). After an upgrade the miner is
+clearly faster, then the ground gradually catches up until the next
+upgrade. Starting values for tuning:
+
+-   Each upgrade level makes mining at least 15% faster. Every 10
+    levels gives a large jump (for example 2x Dig Power).
+-   On pace: about 2.5 s per metre right after an upgrade, about 5 s
+    just before the next one.
+-   **Breakpoints:** when a ground type breaks in one hit, the miner
+    visibly bursts through it.
+-   **Feedback:** the HUD shows metres per minute and hits per block,
+    with a short "+30%" style popup after a purchase.
+
+Tune the curves with the soak test (measure pace over an hour of
+simulated play), not by feel alone.
+
 ### Ore veins
 
 An ore vein may be represented as: - One block with a larger resource
@@ -212,7 +255,8 @@ multi-block veins later if the system remains easy to simulate offline.
 The mine is a continuous depth progression divided into themed layers. A
 layer defines: - Start and end depth. - Background and tile palette. -
 Available blocks and drop tables. - Available enemies. - Boss. -
-Resource types. - Ambient effects and audio.
+Resource types. - Ambient effects and audio. - Its biomes and Tunnel Map
+settings (see below).
 
 A first-pass example (depths are provisional):
 
@@ -242,11 +286,126 @@ A first-pass example (depths are provisional):
 These names, depths and resource assignments are examples, not final
 balance.
 
+### Tunnel Map: routes and junctions
+
+Approved 4 December 2026. The mine is not one straight shaft. Each layer
+is a **Tunnel Map**: a grid of 3 lanes (left, middle, right) by 4
+sections of 25 m. At the end of each section is a **Junction**: the
+miner continues into the section directly below or moves one lane
+left or right. The last row leads to the layer's Boss Gate. Depth
+stays the main progress measure: every route through a layer is 100 m.
+
+-   Each section is a **biome** plus a **Trait** (below).
+-   The player does not see the whole map. The **Lantern** workshop
+    upgrade sets how many rows ahead are lit (level 0: only the next
+    Junction).
+-   In the side view the shaft stays a cutaway. At a Junction, openings
+    with a route sign (Trait icon, biome colour) appear left and right.
+    Moving lanes means digging a few blocks diagonally (no depth), then
+    straight down again. Walls and background take the new biome's
+    palette.
+-   **Choosing:** about 10 seconds before a Junction (measured with the
+    current mining speed, not in metres) a small choice bar appears. If
+    the player does not choose, the **Route Preference** chooses.
+    Mining never pauses to wait for the player. If a section takes less
+    than 10 seconds, the miner follows the route planned on the Map, or
+    the Route Preference, without a popup.
+-   The Map panel shows the grid, the route taken and lets the player
+    plan ahead for lit Junctions.
+-   **One fixed map per layer** per run, generated from a seed (world
+    seed + layer id). A later prestige reset generates new maps.
+
+### Traits
+
+A Trait sets the trade-off of a section. Traits are multipliers, so they
+keep their meaning at every power level. Starting values for testing:
+
+  -----------------------------------------------------------------------
+  Trait             What you get                  What it costs
+  ----------------- ----------------------------- -----------------------
+  Calm Passage      Normal blocks and enemies     Nothing (baseline)
+
+  Rich Vein         Ore blocks 2x as often        Less gold from plain
+                                                  blocks
+
+  Monster Den       2x encounters, more XP (later Slower descent
+                    more loot)                    
+
+  Treasure Trail    Higher treasure block and     Less ore
+                    Side Tunnel chance            
+
+  Unstable Tunnel   Blocks 50% tougher, all       Slower, stronger
+                    rewards +50%                  enemies
+  -----------------------------------------------------------------------
+
+Every row offers at least one Calm Passage, and neighbouring sections
+are never identical.
+
+### Side Tunnels
+
+A Side Tunnel is a short dead end (5--10 blocks) beside a section. It
+gives no depth, only its content: an Ore Nest, a chest (from the loot
+milestone), a lone enemy with guaranteed loot, or a rare biome block.
+The miner then returns to the main route.
+
+-   A Side Tunnel is only visible once the Lantern lights its section.
+-   It costs time only (digging it out). No fuel or key resource.
+-   The Route Preference has an "Include Side Tunnels" switch with a
+    content filter.
+
+### Biomes
+
+Layers are the vertical backbone: a 100 m depth band with a boss, a
+difficulty level and a main theme. **Biomes** are the horizontal
+variation inside a layer. Each layer has a main biome and 1--2 side
+biomes, spread over the Tunnel Map's sections. A biome defines:
+
+1.  Look: palette, walls, background and ambient sound.
+2.  Blocks: its own block mix, plus one resource found only there.
+3.  Enemies: its own enemy pool.
+4.  At most one simple rule, only if it creates a real trade-off.
+
+Examples (names and rules are proposals):
+
+  -----------------------------------------------------------------------
+  Layer          Biome              Rule                Own resource
+  -------------- ------------------ ------------------- -----------------
+  Surface        Rootsoil (main)    None                None
+
+  Surface        Clay Pits          Soft blocks, little Clay: Lantern
+                                    gold, more Copper   upgrades
+
+  Stone Depths   Grey Stone (main)  None                None
+
+  Stone Depths   Flooded Galleries  Water blocks: -20%  River Pearl:
+                                    Dig Speed for 3     rings and
+                                    blocks after        jewellery later
+                                    breaking one        
+
+  Stone Depths   Glowcap Grotto     Enemies regenerate  Glowcap: respec
+                                    slowly but drop     or brews later
+                                    loot more often     
+  -----------------------------------------------------------------------
+
+Every biome resource needs a clear use before it enters the game (§7).
+
+### Route Preference
+
+The same rule picks the route in active play (after the choice timeout)
+and offline. The player orders the Traits (for example Treasure Trail,
+Rich Vein, Calm Passage, Monster Den, Unstable Tunnel) and sets two
+switches: "Avoid Unstable Tunnels" and "Include Side Tunnels". The
+chooser looks as far ahead as the Lantern reaches and picks the
+highest-scoring route. On a tie it stays in its lane, so behaviour is
+predictable. The chooser is deterministic: no randomness, no clock.
+
 ### Layer transition
 
 -   A layer boss guards the transition to the next major layer.
 -   Defeating the boss unlocks the next layer.
--   The player can continue farming in the current layer.
+-   The player can continue farming in the current layer. At a closed
+    Boss Gate the miner keeps mining a repeat of the last section, so it
+    stays useful without passing the gate.
 -   The game should clearly show why the next layer is locked and what
     is required.
 
@@ -259,7 +418,8 @@ or additional layer tiers.
 
 ### Optional discoveries
 
-Potential later additions: - Treasure blocks. - Hidden chambers. -
+Treasure blocks and hidden chambers now have a home in Treasure Trail
+sections and Side Tunnels (above). Potential later additions: -
 Ancient relics. - Cursed deposits with risk/reward. - Rare resource
 clusters.
 
@@ -392,6 +552,14 @@ Boots. - Ring 1. - Ring 2.
 The pickaxe is the signature item. It can affect both mining and combat,
 but its primary identity should remain clear.
 
+**Visible pickaxes.** Players should see their pickaxe on the miner.
+Every pickaxe base type has its own sprite, shown in the miner's hands
+while mining and fighting; rarity adds a subtle glow or tint. New
+pickaxes come from enemies, bosses, treasure and Side Tunnels (no shop).
+Before loot exists, the Improved Pickaxe Head upgrade changes the
+pickaxe's look every 10 levels, matching the large power jump at those
+levels.
+
 ### Rarity
 
 Initial tiers: - Normal. - Magic. - Rare.
@@ -489,8 +657,8 @@ Do not lock this decision into code. Keep the respec rule configurable.
 Permanent upgrades purchased with gold and/or ores: - Improved pickaxe
 head: Dig Power. - Sharpening station: Dig Speed. - Mine cart: resource
 collection or transport bonus (avoid inventing a second transport
-simulation unless needed). - Lantern: improved discovery / visibility or
-ore detection. - Storage: resource capacity only if capacity is a
+simulation unless needed). - Lantern: how many Tunnel Map rows ahead are
+lit, and which Side Tunnels are visible (§6). - Storage: resource capacity only if capacity is a
 meaningful mechanic. - Offline efficiency: increased offline cap or
 efficiency, within balance limits.
 
@@ -534,6 +702,9 @@ Initial proposed cap: 8 hours. This is a tunable design value.
     can reproduce outcomes.
 -   The simulation must process block and encounter progression in a
     bounded way.
+-   At each Junction the Route Preference chooses, exactly as in active
+    play. Sections have a fixed block mix, so offline progress can be
+    batched per section.
 -   If a boss gate is reached, stop at the gate unless the player has
     explicitly enabled a suitable auto-boss feature in a later version.
 -   If an enemy is too strong to defeat, do not allow the miner to pass
@@ -592,7 +763,8 @@ must be optional and never required to make the base game playable.
 
 ### Visual priorities
 
-1.  Miner idle and mining animations.
+1.  Miner idle and mining animations, with the equipped pickaxe
+    visible.
 2.  Block hit and break effects.
 3.  Ore discovery and loot effects.
 4.  Enemy idle, attack, hit and death animations.
@@ -676,42 +848,64 @@ costs are configurable.
 **Acceptance criteria:** combat pauses mining, resolves independently of
 animation and resumes correctly after victory.
 
-### Milestone 4 --- Loot and gear
+### Milestone 4 --- Tunnel Map and biomes
+
+-   Tunnel Map per layer: 3 lanes, 25 m sections, Junctions.
+-   Traits: Calm Passage, Rich Vein, Monster Den, Unstable Tunnel.
+-   Junction choice bar, Map panel and Route Preference.
+-   Lantern upgrade as look-ahead range.
+-   Side biomes with their own resource for Surface and Stone Depths.
+-   Ground types per layer, shifting block mix and depth scaling.
+-   Pickaxe look changes every 10 Improved Pickaxe Head levels.
+-   Save/load of the map seed and route taken (with save migration).
+
+**Acceptance criteria:** the same seed gives the same map; the miner
+crosses Junctions unattended using the Route Preference; Traits and
+biomes measurably change block mix and encounters; pace stays near the
+target over a soak test.
+
+### Milestone 5 --- Loot and gear
 
 -   Item definitions.
 -   Rarity rolls.
 -   Affixes.
 -   Inventory and equipment slots.
 -   Item comparison.
+-   Equipped pickaxe visible on the miner.
+-   Treasure Trail Trait and Side Tunnels with chests.
 
 **Acceptance criteria:** enemies can drop equipment, the player can
 equip it and derived stats update correctly.
 
-### Milestone 5 --- Character progression
+### Milestone 6 --- Character progression
 
 -   XP curve.
 -   Talent points.
 -   Small talent tree.
 -   Passive bonuses.
+-   Fortune talents for look-ahead range and Side Tunnel chance.
 -   Save/load.
 
 **Acceptance criteria:** progression persists after restart and talents
 correctly affect the relevant systems.
 
-### Milestone 6 --- Offline progress
+### Milestone 7 --- Offline progress
 
 -   Timestamp saving.
 -   Offline simulation.
 -   Offline cap.
 -   Welcome-back summary.
+-   Junctions resolved by the Route Preference; batching per section.
 -   Tests for boss and enemy blockers.
 
-**Acceptance criteria:** offline rewards match the simulation rules and
-cannot bypass a locked boss gate.
+**Acceptance criteria:** offline rewards match the simulation rules,
+offline route choices match active play, and progress cannot bypass a
+locked boss gate.
 
-### Milestone 7 --- Content and polish
+### Milestone 8 --- Content and polish
 
 -   Additional layers, enemies, bosses and items.
+-   Biomes for the deeper layers, biome rules, extra Traits.
 -   Art and sound pass.
 -   Balance testing.
 -   Accessibility and UI scaling.
@@ -736,6 +930,14 @@ Whether offline efficiency equals active efficiency. 8. Whether
 resources have capacity limits. 9. Whether crafting is included in the
 first public build. 10. Whether the mine is truly endless or has
 authored endgame tiers.
+
+Decided on 4 December 2026 (routes and biomes): a 3-lane Tunnel Map with
+25 m sections; the Route Preference picks after a 10 s timeout and
+mining never pauses; Side Tunnels cost time only and are found with the
+Lantern; biomes vary inside a layer; at a closed Boss Gate the miner
+repeats the last section; one fixed map per layer per run; one resource
+per biome; Tunnel Map is Milestone 4; difficulty grows through ground
+types plus a small depth factor. All in-game terminology is English.
 
 ------------------------------------------------------------------------
 
