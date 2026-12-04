@@ -290,12 +290,15 @@ Enemy scene: visual representation only.
 Use a clear state machine, for example: - MINING - ENCOUNTER_START -
 COMBAT - REWARD - JUNCTION - BOSS_GATE - PAUSED
 
-JUNCTION: `MiningRun` fills its block queue only up to the next Junction,
-waits for a route choice (player, planned route, or the Route Preference
-after the timeout) and then continues. Mining does not pause while the
-choice bar is shown; the choice is needed only when the queue runs out.
-Encounter frequency must come from data (`encounter_rate`), because
-Traits such as Monster Den multiply it.
+JUNCTION: a mode in the run's state machine (from Milestone 3 the
+`RunSimulation` mode enum). The block queue fills only up to the next
+Junction; the run waits for a route choice (player, planned route, or
+the Route Preference after the timeout) and then continues, pausing
+mining the same way combat does. Mining does not stop while the choice
+bar is shown; the choice is needed only when the queue runs out.
+Encounter frequency comes from data (from Milestone 3
+`LayerData.encounter_interval_blocks`), so Traits such as Monster Den
+can scale it at runtime.
 
 Do not let UI animation state become the source of truth for game state.
 
