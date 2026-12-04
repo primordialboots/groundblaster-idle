@@ -142,7 +142,7 @@ func _finish() -> void:
 	if mine.defeated_bosses.is_empty():
 		failures.append("boss never defeated (%d attempts)" % _boss_attempts)
 	if mine.level <= 1:
-		failures.append("never levelled up")
+		failures.append("never levelled up (boss XP)")
 	if mine.depth <= 100.0:
 		failures.append("never got past the first gate")
 	# Tempo guard (GAME_DESIGN §5): inside the authored layers (0-199 m) no

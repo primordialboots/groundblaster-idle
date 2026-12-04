@@ -504,6 +504,10 @@ special ability.
 
 ### Enemy encounters
 
+-   **Decided 4 December 2026 (Tim):** no regular ("small") enemies for
+    now. Only bosses interrupt mining. The encounter system stays in
+    code (`encounter_interval_blocks` = 0) so enemies can return later
+    if they add something, for example tied to loot or a Trait.
 -   Regular enemies should interrupt mining often enough to make combat
     stats useful.
 -   Encounter frequency should be data-driven.

@@ -1,8 +1,6 @@
 [gd_resource type="Resource" script_class="LayerData" format=3]
 
 [ext_resource type="Script" path="res://scripts/data/BlockData.gd" id="1_iui6i"]
-[ext_resource type="Script" path="res://scripts/data/EnemyData.gd" id="6_7p46e"]
-[ext_resource type="Resource" path="res://resources/enemies/cave_slime.tres" id="7_2elap"]
 [ext_resource type="Script" path="res://scripts/data/LayerData.gd" id="8_qa385"]
 [ext_resource type="Resource" path="res://resources/blocks/soft_stone.tres" id="b_soft_stone"]
 [ext_resource type="Resource" path="res://resources/blocks/hard_rock.tres" id="b_hard_rock"]
@@ -18,8 +16,6 @@ end_depth = 199
 block_pool = Array[ExtResource("1_iui6i")]([ExtResource("b_soft_stone"), ExtResource("b_hard_rock"), ExtResource("b_veined_stone"), ExtResource("b_silver_deposit")])
 block_weights = Array[float]([60.0, 15.0, 17.0, 8.0])
 block_weights_bottom = Array[float]([20.0, 45.0, 23.0, 12.0])
-enemy_pool = Array[ExtResource("6_7p46e")]([ExtResource("7_2elap")])
-enemy_weights = Array[float]([1.0])
-encounter_interval_blocks = 8
+encounter_interval_blocks = 0
 wall_color = Color(0.14, 0.15, 0.22, 1)
 backdrop_color = Color(0.04, 0.04, 0.08, 1)
