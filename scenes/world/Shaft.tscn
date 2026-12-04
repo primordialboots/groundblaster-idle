@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/world/ShaftView.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/miner/Miner.tscn" id="2_miner"]
+
+[node name="Shaft" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="Blocks" type="Node2D" parent="."]
+
+[node name="Miner" parent="." instance=ExtResource("2_miner")]
+
+[node name="Effects" type="Node2D" parent="."]
