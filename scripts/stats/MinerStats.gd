@@ -1,8 +1,7 @@
 class_name MinerStats
 extends RefCounted
-## Final mining stats used by MiningService.
-## Milestone 1 holds base values only; modifiers (TECHNICAL_DESIGN §5.3)
-## from upgrades, gear and talents are added in Milestone 2+.
+## Final mining stats used by MiningService. Computed by StatCalculator from
+## MinerBaseStatsData plus modifiers (upgrades now; gear and talents later).
 
 signal changed
 
@@ -26,13 +25,24 @@ var crit_dig_multiplier: float = 1.0:
 		changed.emit()
 
 
-static func from_base(base: MinerBaseStatsData) -> MinerStats:
+static func from_base(base: MinerBaseStatsData, modifiers: Array[StatModifier] = []) -> MinerStats:
 	var stats := MinerStats.new()
-	stats.dig_power = base.dig_power
-	stats.dig_hits_per_second = base.dig_hits_per_second
-	stats.crit_dig_chance = base.crit_dig_chance
-	stats.crit_dig_multiplier = base.crit_dig_multiplier
+	StatCalculator.apply(base, modifiers, stats)
 	return stats
+
+
+func get_stat(stat: StringName) -> float:
+	match stat:
+		StatIds.DIG_POWER:
+			return dig_power
+		StatIds.DIG_HITS_PER_SECOND:
+			return dig_hits_per_second
+		StatIds.CRIT_DIG_CHANCE:
+			return crit_dig_chance
+		StatIds.CRIT_DIG_MULTIPLIER:
+			return crit_dig_multiplier
+	push_error("MinerStats: unknown stat %s" % stat)
+	return 0.0
 
 
 func seconds_per_hit() -> float:

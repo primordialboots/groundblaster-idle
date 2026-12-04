@@ -11,12 +11,17 @@
 [ext_resource type="PackedScene" path="res://scenes/world/Shaft.tscn" id="9_shaft"]
 [ext_resource type="PackedScene" path="res://scenes/ui/HUD.tscn" id="10_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/DebugPanel.tscn" id="11_debug"]
+[ext_resource type="Script" path="res://scripts/data/UpgradeData.gd" id="12_upgrade_script"]
+[ext_resource type="Resource" path="res://resources/upgrades/pickaxe_head.tres" id="13_pickaxe"]
+[ext_resource type="Resource" path="res://resources/upgrades/sharpening_station.tres" id="14_sharpening"]
+[ext_resource type="PackedScene" path="res://scenes/ui/panels/UpgradesPanel.tscn" id="15_upgrades_panel"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
 layers = Array[ExtResource("2_layer_script")]([ExtResource("3_surface")])
 resource_types = Array[ExtResource("4_rt_script")]([ExtResource("5_gold"), ExtResource("6_copper"), ExtResource("7_iron")])
 base_stats = ExtResource("8_stats")
+upgrades = Array[ExtResource("12_upgrade_script")]([ExtResource("13_pickaxe"), ExtResource("14_sharpening")])
 
 [node name="Background" type="CanvasLayer" parent="."]
 layer = -1
@@ -35,5 +40,7 @@ color = Color(0.05, 0.04, 0.035, 1)
 [node name="Shaft" parent="World" instance=ExtResource("9_shaft")]
 
 [node name="HUD" parent="." instance=ExtResource("10_hud")]
+
+[node name="UpgradesPanel" parent="HUD" instance=ExtResource("15_upgrades_panel")]
 
 [node name="DebugPanel" parent="." instance=ExtResource("11_debug")]

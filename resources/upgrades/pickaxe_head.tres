@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/UpgradeCostData.gd" id="1_qvlvq"]
+[ext_resource type="Resource" path="res://resources/resource_types/gold.tres" id="2_ym2tj"]
+[ext_resource type="Resource" path="res://resources/resource_types/copper.tres" id="3_babn8"]
+[ext_resource type="Script" path="res://scripts/data/UpgradeData.gd" id="4_saxef"]
+
+[sub_resource type="Resource" id="Resource_w0nj7"]
+script = ExtResource("1_qvlvq")
+resource = ExtResource("2_ym2tj")
+base_amount = 15.0
+growth = 1.45
+
+[sub_resource type="Resource" id="Resource_qocp3"]
+script = ExtResource("1_qvlvq")
+resource = ExtResource("3_babn8")
+base_amount = 3.0
+growth = 1.35
+start_level = 2
+
+[resource]
+script = ExtResource("4_saxef")
+id = &"pickaxe_head"
+display_name = "Improved Pickaxe Head"
+description = "A heavier, harder pickaxe head. Each level adds +1 Dig Power."
+costs = Array[ExtResource("1_qvlvq")]([SubResource("Resource_w0nj7"), SubResource("Resource_qocp3")])
+max_level = 50
