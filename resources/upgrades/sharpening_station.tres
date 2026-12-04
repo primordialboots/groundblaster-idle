@@ -4,27 +4,44 @@
 [ext_resource type="Resource" path="res://resources/resource_types/gold.tres" id="2_lvfqi"]
 [ext_resource type="Resource" path="res://resources/resource_types/iron.tres" id="3_kunyc"]
 [ext_resource type="Script" path="res://scripts/data/UpgradeData.gd" id="4_vv4k6"]
+[ext_resource type="Resource" path="res://resources/resource_types/roots.tres" id="5_roots"]
+[ext_resource type="Resource" path="res://resources/resource_types/stone.tres" id="6_stone"]
 
 [sub_resource type="Resource" id="Resource_ll166"]
 script = ExtResource("1_r7deg")
 resource = ExtResource("2_lvfqi")
 base_amount = 25.0
 
+[sub_resource type="Resource" id="Cost_roots"]
+script = ExtResource("1_r7deg")
+resource = ExtResource("5_roots")
+base_amount = 4.0
+growth = 1.25
+end_level = 4
+
 [sub_resource type="Resource" id="Resource_wmlee"]
 script = ExtResource("1_r7deg")
 resource = ExtResource("3_kunyc")
 base_amount = 2.0
-growth = 1.4
+growth = 1.3
 start_level = 2
+end_level = 5
+
+[sub_resource type="Resource" id="Cost_stone"]
+script = ExtResource("1_r7deg")
+resource = ExtResource("6_stone")
+base_amount = 8.0
+growth = 1.3
+start_level = 4
 
 [resource]
 script = ExtResource("4_vv4k6")
 id = &"sharpening_station"
 display_name = "Sharpening Station"
-description = "Keeps the pickaxe edge keen. Each level adds +8% Dig Speed."
+description = "Keeps the pickaxe edge keen. Each level: +15% Dig Speed."
 stat = "dig_hits_per_second"
-effect_kind = 1
-effect_per_level = 0.08
-costs = Array[ExtResource("1_r7deg")]([SubResource("Resource_ll166"), SubResource("Resource_wmlee")])
+effect_per_level = 0.15
+effect_compounds = true
+costs = Array[ExtResource("1_r7deg")]([SubResource("Resource_ll166"), SubResource("Cost_roots"), SubResource("Resource_wmlee"), SubResource("Cost_stone")])
 max_level = 25
 sort_order = 1

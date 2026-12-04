@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/UpgradeCostData.gd" id="1_cost"]
+[ext_resource type="Script" path="res://scripts/data/UpgradeData.gd" id="2_upg"]
+[ext_resource type="Resource" path="res://resources/resource_types/gold.tres" id="3_gold"]
+[ext_resource type="Resource" path="res://resources/resource_types/roots.tres" id="4_roots"]
+[ext_resource type="Resource" path="res://resources/resource_types/iron.tres" id="5_iron"]
+[ext_resource type="Resource" path="res://resources/resource_types/silver.tres" id="6_silver"]
+
+[sub_resource type="Resource" id="Cost_gold"]
+script = ExtResource("1_cost")
+resource = ExtResource("3_gold")
+base_amount = 20.0
+growth = 1.45
+
+[sub_resource type="Resource" id="Cost_roots"]
+script = ExtResource("1_cost")
+resource = ExtResource("4_roots")
+base_amount = 3.0
+growth = 1.25
+end_level = 3
+
+[sub_resource type="Resource" id="Cost_iron"]
+script = ExtResource("1_cost")
+resource = ExtResource("5_iron")
+base_amount = 1.0
+growth = 1.2
+start_level = 2
+end_level = 4
+
+[sub_resource type="Resource" id="Cost_silver"]
+script = ExtResource("1_cost")
+resource = ExtResource("6_silver")
+base_amount = 2.0
+growth = 1.3
+start_level = 3
+
+[resource]
+script = ExtResource("2_upg")
+id = &"weapon_forging"
+display_name = "Weapon Forging"
+description = "Forge a better blade for fights. Each level: +15% Damage. Every 5th level the blade gets a new look."
+stat = "damage"
+effect_per_level = 0.15
+effect_compounds = true
+costs = Array[ExtResource("1_cost")]([SubResource("Cost_gold"), SubResource("Cost_roots"), SubResource("Cost_iron"), SubResource("Cost_silver")])
+max_level = 30
+sort_order = 2

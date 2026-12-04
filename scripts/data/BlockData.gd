@@ -9,6 +9,13 @@ extends Resource
 ## Metres added to depth when this block breaks.
 @export var depth_value: float = 1.0
 @export var loot_table: LootTableData
+## Free-form tags such as &"ground" or &"ore". Route Traits (Rich Vein) and
+## later systems weight blocks by tag instead of by id.
+@export var tags: Array[StringName] = []
+
+
+func has_tag(tag: StringName) -> bool:
+	return tag in tags
 
 @export_group("Presentation")
 @export var sprite: Texture2D

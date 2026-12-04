@@ -11,6 +11,9 @@ const PIXEL_SCALE := 3
 @export var upgrades: Array[UpgradeData] = []
 @export var combat_balance: CombatBalanceData
 @export var xp_curve: XpCurveData
+@export var depth_scaling: DepthScalingData
+@export var pickaxe_look: ToolLookData
+@export var weapon_look: ToolLookData
 
 @onready var _world: Node2D = $World
 @onready var _shaft: ShaftView = $World/Shaft
@@ -33,12 +36,16 @@ func _ready() -> void:
 	upgrade_service = UpgradeService.new(upgrades, GameState.mine)
 	upgrade_service.upgrade_purchased.connect(_on_upgrade_purchased)
 	stats = MinerStats.from_base(_base, upgrade_service.collect_modifiers())
-	sim = RunSimulation.new(GameState.mine, stats, BlockSelector.new(layers), Rng.new(),
+	sim = RunSimulation.new(GameState.mine, stats, BlockSelector.new(layers, depth_scaling), Rng.new(),
 		combat_balance if combat_balance != null else CombatBalanceData.new(),
 		xp_curve if xp_curve != null else XpCurveData.new())
 	run = sim.mining
 	_world.scale = Vector2.ONE * PIXEL_SCALE
 	_shaft.setup(sim)
+	_shaft.miner.pickaxe_look = pickaxe_look
+	_shaft.miner.pickaxe_tier = _tool_tier(pickaxe_look)
+	_shaft.miner.weapon_look = weapon_look
+	_shaft.miner.weapon_tier = _tool_tier(weapon_look)
 	_shaft.drops_shown.connect(_on_drops_shown)
 	_shaft.text_shown.connect(_on_text_shown)
 	_hud.setup(resource_types, GameState.mine)
@@ -115,12 +122,38 @@ func _on_boss_defeated(_boss: BossData, _layer: LayerData) -> void:
 func _on_upgrade_purchased(upgrade: UpgradeData, _new_level: int) -> void:
 	var stat := upgrade.get_stat_id()
 	var before := stats.get_stat(stat)
+	var rate_before := _mining_rate()
 	_recalculate_stats()
 	var after := stats.get_stat(stat)
+	var rate_after := _mining_rate()
+	var text := "%s %s -> %s" % [StatIds.display_name(stat), StatIds.format_value(stat, before), StatIds.format_value(stat, after)]
+	if rate_before > 0.0 and rate_after > rate_before * 1.005:
+		text += "\nMining +%d%%" % roundi((rate_after / rate_before - 1.0) * 100.0)
+	var tier := _tool_tier(pickaxe_look)
+	if tier != _shaft.miner.pickaxe_tier:
+		_shaft.miner.pickaxe_tier = tier
+		text += "\nNew pickaxe: %s!" % pickaxe_look.tier_name(tier)
+	var weapon_tier := _tool_tier(weapon_look)
+	if weapon_tier != _shaft.miner.weapon_tier:
+		_shaft.miner.weapon_tier = weapon_tier
+		text += "\nNew weapon: %s!" % weapon_look.tier_name(weapon_tier)
 	var miner_pos := _shaft.get_global_transform_with_canvas() * (_shaft.miner.position + Vector2(0, -40))
-	_hud.show_text(miner_pos, "%s %s -> %s" % [StatIds.display_name(stat), StatIds.format_value(stat, before), StatIds.format_value(stat, after)])
+	_hud.show_text(miner_pos, text)
 	_update_badge()
 	SaveManager.save_game()
+
+
+## Visual tier of a tool (pickaxe or weapon) from its upgrade level
+## (GAME_DESIGN §10). Loot replaces this in Milestone 5.
+func _tool_tier(look: ToolLookData) -> int:
+	if look == null:
+		return 0
+	return look.tier_for_level(upgrade_service.get_level(look.upgrade_id))
+
+
+## Expected dig damage per second: the "+X%" after a purchase compares this.
+func _mining_rate() -> float:
+	return stats.expected_damage_per_hit() * stats.dig_hits_per_second
 
 
 func _on_resource_changed(_id: StringName, _amount: int, _delta: int) -> void:

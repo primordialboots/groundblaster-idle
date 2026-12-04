@@ -504,6 +504,10 @@ special ability.
 
 ### Enemy encounters
 
+-   **Decided 4 December 2026 (Tim):** no regular ("small") enemies for
+    now. Only bosses interrupt mining. The encounter system stays in
+    code (`encounter_interval_blocks` = 0) so enemies can return later
+    if they add something, for example tied to loot or a Trait.
 -   Regular enemies should interrupt mining often enough to make combat
     stats useful.
 -   Encounter frequency should be data-driven.
@@ -565,8 +569,20 @@ guidance, not a promise of victory.
 
 ### Equipment slots
 
-Initial proposed slots: - Pickaxe / Weapon. - Helmet. - Chest Armour. -
+Initial proposed slots: - Pickaxe. - Weapon. - Helmet. - Chest Armour. -
 Boots. - Ring 1. - Ring 2.
+
+**Separate weapon (decided 4 December 2026, Tim).** The pickaxe digs; the
+weapon fights (Damage, Attack Speed). The miner swaps to the weapon during
+fights. Until loot exists, the Weapon Forging upgrade raises Damage and
+changes the blade's look every 5 levels (Rusty, Copper, Iron, Silver,
+Glimmer). From Milestone 5 weapons also drop as loot.
+
+**Dig abilities (Milestone 6, decided 4 December 2026).** Creative digging
+next to the pickaxe, for example a Bomb that clears several blocks at
+once and Earth Magic that weakens the next blocks. Abilities recharge on
+their own and trigger automatically, so they work idle and offline.
+Unlocked and improved through character progression.
 
 The pickaxe is the signature item. It can affect both mining and combat,
 but its primary identity should remain clear.

@@ -1,7 +1,9 @@
 class_name UpgradeData
 extends Resource
 ## A permanent upgrade bought with resources (GAME_DESIGN §12).
-## Each level adds one StatModifier of `effect_kind` x `effect_per_level`.
+## Each level adds `effect_per_level` of `effect_kind`, or compounds it when
+## `effect_compounds` is set. Every `milestone_every` levels the stat is also
+## multiplied by `milestone_multiplier` (the sawtooth's big jump, GAME_DESIGN §5).
 
 @export var id: StringName
 @export var display_name: String
@@ -12,6 +14,12 @@ extends Resource
 @export_enum("dig_power", "dig_hits_per_second", "crit_dig_chance", "crit_dig_multiplier", "damage", "attack_speed", "crit_chance", "crit_multiplier", "max_life", "armor", "life_regen") var stat: String = "dig_power"
 @export var effect_kind: StatModifier.Kind = StatModifier.Kind.FLAT
 @export var effect_per_level: float = 1.0
+## When true each level multiplies the stat by (1 + effect_per_level), so
+## every level feels the same size (e.g. always +15%). effect_kind is ignored.
+@export var effect_compounds: bool = false
+## Every N levels the stat is multiplied by milestone_multiplier. 0 = never.
+@export var milestone_every: int = 0
+@export var milestone_multiplier: float = 2.0
 
 @export_group("Cost and limits")
 @export var costs: Array[UpgradeCostData] = []
@@ -43,6 +51,29 @@ func cost_for_level(level: int) -> Dictionary:
 	return result
 
 
-## Modifier for owning `level` levels.
-func modifier_for_level(level: int) -> StatModifier:
-	return StatModifier.new(get_stat_id(), effect_kind, effect_per_level * level, "upgrade:%s" % id)
+## Modifiers for owning `level` levels.
+func modifiers_for_level(level: int) -> Array[StatModifier]:
+	var result: Array[StatModifier] = []
+	if level <= 0:
+		return result
+	var source := "upgrade:%s" % id
+	if effect_compounds:
+		result.append(StatModifier.new(get_stat_id(), StatModifier.Kind.MULTIPLY, pow(1.0 + effect_per_level, level) - 1.0, source))
+	else:
+		result.append(StatModifier.new(get_stat_id(), effect_kind, effect_per_level * level, source))
+	var jumps := milestone_count(level)
+	if jumps > 0:
+		result.append(StatModifier.new(get_stat_id(), StatModifier.Kind.MULTIPLY, pow(milestone_multiplier, jumps) - 1.0, source + ":milestone"))
+	return result
+
+
+## Number of milestone jumps reached at `level` (also the pickaxe's visual tier).
+func milestone_count(level: int) -> int:
+	if milestone_every <= 0:
+		return 0
+	return maxi(level, 0) / milestone_every
+
+
+## True when buying the next level from `level` reaches a milestone jump.
+func next_is_milestone(level: int) -> bool:
+	return milestone_every > 0 and (level + 1) % milestone_every == 0

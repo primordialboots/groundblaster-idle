@@ -407,6 +407,31 @@ New content Resources:
                        weights may shift with depth inside the layer
   ------------------------------------------------------------------------
 
+Built in Milestone 4a (tempo):
+
+-   `DepthScalingData` (`resources/balance/depth_scaling.tres`):
+    `health_growth_per_m`, `reward_growth_per_m`, `scaled_resource_ids`
+    (gold only), `target_seconds_per_m`. `BlockSelector` holds it;
+    `BlockState` stores its own depth-scaled `max_health`; `MiningRun`
+    scales drops (seeded rounding) before they reach the wallet.
+-   `LayerData.block_weights_bottom`: the mix shifts linearly from
+    `block_weights` (top) to these weights (last metre).
+-   `BlockData.tags` (`ground`, `ore`) for Traits such as Rich Vein.
+-   `UpgradeData.effect_compounds` (each level x(1 + effect)),
+    `milestone_every` + `milestone_multiplier` (x2 every 10 levels),
+    `modifiers_for_level(level) -> Array[StatModifier]`.
+-   `UpgradeCostData.end_level`: a cost line can stop at a level, so
+    early levels cost Surface resources and later ones Stone.
+-   `ToolLookData` (`resources/balance/pickaxe_look.tres`,
+    `weapon_look.tres`): look per tier of the pickaxe (digging) and the
+    weapon (fighting); tier = upgrade level / `levels_per_tier` until
+    gear exists (M5). Weapon Forging (+15% Damage per level; Roots,
+    Iron, then Silver) is the first combat upgrade; the miner swaps to
+    the blade during fights.
+-   `PaceMeter`: metres per minute over a sliding window (HUD, soak).
+    The soak test prints seconds per metre per 10 m band and fails when
+    a band inside the authored layers is under 1 or over 15 s/m.
+
 Runtime classes (not Resources, no scene dependencies):
 
 -   `LayerMap`: the grid of one layer; per cell a biome id, Trait id and

@@ -30,6 +30,10 @@ var _boss_bar_panel: PanelContainer
 var _boss_bar: ProgressBar
 var _boss_bar_label: Label
 var _sim: RunSimulation
+var _pace_label: Label
+var _pace := PaceMeter.new(30.0)
+var _pace_clock: float = 0.0
+var _pace_sample_timer: float = 0.0
 
 
 func setup(resource_types: Array[ResourceTypeData], mine: MineState) -> void:
@@ -55,11 +59,12 @@ func bind_sim(sim: RunSimulation) -> void:
 	_sim = sim
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _sim == null:
 		return
 	var state := _sim.state
 	var stats := _sim.stats
+	_update_pace(delta)
 	_life_bar.max_value = stats.max_life
 	_life_bar.value = maxf(state.miner_life, 0.0)
 	if _sim.mode == RunSimulation.Mode.RECOVERING:
@@ -128,7 +133,7 @@ func _build_top_bar(types: Array, wallet: Wallet) -> void:
 	bar.offset_bottom = 64
 	add_child(bar)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 48)
+	row.add_theme_constant_override("separation", 24)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	bar.add_child(row)
 	for type: ResourceTypeData in types:
@@ -197,6 +202,10 @@ func _build_depth_panel() -> void:
 	box.add_child(UiStyle.label("DEPTH", 22, UiStyle.TEXT_DIM))
 	_depth_label = UiStyle.label("0 m", 56, UiStyle.ACCENT)
 	box.add_child(_depth_label)
+	_pace_label = UiStyle.label("", 20, UiStyle.TEXT_DIM)
+	_pace_label.tooltip_text = "Mining pace over the last 30 seconds, and hits needed for the current block."
+	_pace_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	box.add_child(_pace_label)
 	_layer_label = UiStyle.label("", 28)
 	box.add_child(_layer_label)
 	_layer_progress = ProgressBar.new()
@@ -262,6 +271,19 @@ func _build_nav_bar() -> void:
 	_challenge_button.visible = false
 	_challenge_button.pressed.connect(func() -> void: challenge_pressed.emit())
 	row.add_child(_challenge_button)
+
+
+## Metres per minute and hits per block (GAME_DESIGN §5 feedback).
+func _update_pace(delta: float) -> void:
+	_pace_clock += delta
+	_pace_sample_timer += delta
+	if _pace_sample_timer >= 0.5:
+		_pace_sample_timer = 0.0
+		_pace.record(_pace_clock, _sim.state.depth)
+	var block := _sim.mining.current_block
+	var hits := MiningService.hits_to_break(block.max_health, _sim.stats) if block != null else -1
+	var pace := "%.1f m/min" % _pace.metres_per_minute() if _pace.span() >= 5.0 else "-- m/min"
+	_pace_label.text = "%s   %s" % [pace, ("%d hit%s / block" % [hits, "" if hits == 1 else "s"]) if hits > 0 else ""]
 
 
 func _update_stats(stats: MinerStats) -> void:

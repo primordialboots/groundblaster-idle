@@ -283,7 +283,11 @@ func test_old_save_past_gate_is_clamped() -> void:
 func test_shipped_combat_content_is_valid() -> void:
 	var surface := load("res://resources/layers/surface.tres") as LayerData
 	assert_true(surface.boss != null, "surface has a boss")
-	assert_false(surface.enemy_pool.is_empty(), "surface has enemies")
+	# Tim (4 Dec 2026): no small monsters for now, only bosses. The
+	# encounter code stays for later use (encounter_interval_blocks = 0).
+	for path in ["res://resources/layers/surface.tres", "res://resources/layers/stone_depths.tres"]:
+		var layer := load(path) as LayerData
+		assert_eq(layer.encounter_interval_blocks, 0, "%s has no regular encounters" % layer.id)
 	assert_eq(surface.enemy_weights.size(), surface.enemy_pool.size())
 	# Until gear (M4) and talents (M5) exist, nothing raises combat stats,
 	# so the boss must be beatable with base stats.

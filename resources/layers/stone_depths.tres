@@ -1,13 +1,11 @@
 [gd_resource type="Resource" script_class="LayerData" format=3]
 
 [ext_resource type="Script" path="res://scripts/data/BlockData.gd" id="1_iui6i"]
-[ext_resource type="Resource" path="res://resources/blocks/stone.tres" id="2_55nmp"]
-[ext_resource type="Resource" path="res://resources/blocks/dirt.tres" id="3_4ykfl"]
-[ext_resource type="Resource" path="res://resources/blocks/copper_ore.tres" id="4_3wxj1"]
-[ext_resource type="Resource" path="res://resources/blocks/iron_ore.tres" id="5_f05dx"]
-[ext_resource type="Script" path="res://scripts/data/EnemyData.gd" id="6_7p46e"]
-[ext_resource type="Resource" path="res://resources/enemies/cave_slime.tres" id="7_2elap"]
 [ext_resource type="Script" path="res://scripts/data/LayerData.gd" id="8_qa385"]
+[ext_resource type="Resource" path="res://resources/blocks/soft_stone.tres" id="b_soft_stone"]
+[ext_resource type="Resource" path="res://resources/blocks/hard_rock.tres" id="b_hard_rock"]
+[ext_resource type="Resource" path="res://resources/blocks/veined_stone.tres" id="b_veined_stone"]
+[ext_resource type="Resource" path="res://resources/blocks/silver_deposit.tres" id="b_silver_deposit"]
 
 [resource]
 script = ExtResource("8_qa385")
@@ -15,10 +13,9 @@ id = &"stone_depths"
 display_name = "Stone Depths"
 start_depth = 100
 end_depth = 199
-block_pool = Array[ExtResource("1_iui6i")]([ExtResource("2_55nmp"), ExtResource("3_4ykfl"), ExtResource("4_3wxj1"), ExtResource("5_f05dx")])
-block_weights = Array[float]([55.0, 15.0, 15.0, 15.0])
-enemy_pool = Array[ExtResource("6_7p46e")]([ExtResource("7_2elap")])
-enemy_weights = Array[float]([1.0])
-encounter_interval_blocks = 8
-wall_color = Color(0.22, 0.22, 0.24, 1)
-backdrop_color = Color(0.06, 0.06, 0.07, 1)
+block_pool = Array[ExtResource("1_iui6i")]([ExtResource("b_soft_stone"), ExtResource("b_hard_rock"), ExtResource("b_veined_stone"), ExtResource("b_silver_deposit")])
+block_weights = Array[float]([60.0, 15.0, 17.0, 8.0])
+block_weights_bottom = Array[float]([20.0, 45.0, 23.0, 12.0])
+encounter_interval_blocks = 0
+wall_color = Color(0.14, 0.15, 0.22, 1)
+backdrop_color = Color(0.04, 0.04, 0.08, 1)
