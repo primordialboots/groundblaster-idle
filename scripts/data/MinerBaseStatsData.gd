@@ -20,3 +20,7 @@ extends Resource
 @export var armor: float = 5.0
 ## Life regained per second, in and out of combat.
 @export var life_regen: float = 1.0
+
+@export_group("Exploration")
+## Tunnel Map rows lit ahead. 1 = only the next Junction.
+@export var lantern_range: float = 1.0

@@ -467,6 +467,13 @@ window); `choose_lane()` plans the lane. A lane change queues
 (chamber, openings, Trait-coloured route signs, section-tinted shaft
 edges) only read the simulation.
 
+Built in Milestone 4d: stat `lantern_range` (rows lit ahead, base 1)
+from the Lantern upgrade (`resources/upgrades/lantern.tres`, Roots then
+Silver, max 3) sets `TunnelNavigator.lookahead_rows`. `MapPanel` (key M,
+nav button) draws the grid, lit rows, route taken and the next choice;
+clicking the next row plans the lane; it also edits the Route Preference
+(cycle the first Trait, Avoid Unstable Tunnels).
+
 Map seed = FNV-1a hash(world seed, layer id, pass number), stable across
 engine versions. Save the unlocked
 biomes, the current biome and pass number, and the route taken; never
