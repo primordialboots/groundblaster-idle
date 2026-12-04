@@ -5,6 +5,7 @@ extends CanvasLayer
 ## Calls simulation objects only; it is never needed for normal play.
 
 var _run: MiningRun
+var _main: Node
 var _panel: PanelContainer
 var _info: Label
 var _depth_spin: SpinBox
@@ -19,10 +20,11 @@ func _ready() -> void:
 	layer = 10
 
 
-func setup(run: MiningRun) -> void:
+func setup(run: MiningRun, main: Node) -> void:
 	if not OS.is_debug_build():
 		return
 	_run = run
+	_main = main
 	_build()
 	_panel.visible = false
 
@@ -37,7 +39,7 @@ func _process(_delta: float) -> void:
 	if _panel == null or not _panel.visible:
 		return
 	var block := _run.current_block
-	_info.text = "FPS %d   nodes %d   time x%s\nblocks broken %d   block %s %.1f/%.1f\nexpected break time %.2f s" % [
+	_info.text = "FPS %d   nodes %d   time x%s\nblocks broken %d   block %s %.1f/%.1f\nexpected break time %.2f s\nfinal: power %.1f, %.2f hits/s" % [
 		Engine.get_frames_per_second(),
 		get_tree().get_node_count(),
 		str(Engine.time_scale),
@@ -46,6 +48,8 @@ func _process(_delta: float) -> void:
 		block.health if block else 0.0,
 		block.data.max_health if block else 0.0,
 		MiningService.expected_time_to_break(block.data, _run.stats) if block else 0.0,
+		_run.stats.dig_power,
+		_run.stats.dig_hits_per_second,
 	]
 
 
@@ -79,10 +83,10 @@ func _build() -> void:
 	go.pressed.connect(func() -> void: _run.set_depth(_depth_spin.value))
 	box.add_child(go)
 
-	_power_spin = _spin(box, "Dig Power", 0, 100000, 0.5, _run.stats.dig_power)
-	_power_spin.value_changed.connect(func(v: float) -> void: _run.stats.dig_power = v)
-	_speed_spin = _spin(box, "Dig Speed (hits/s)", 0.1, 100, 0.1, _run.stats.dig_hits_per_second)
-	_speed_spin.value_changed.connect(func(v: float) -> void: _run.stats.dig_hits_per_second = v)
+	_power_spin = _spin(box, "Base Dig Power", 0, 100000, 0.5, _main._base.dig_power)
+	_power_spin.value_changed.connect(func(v: float) -> void: _main.debug_set_base_stat(StatIds.DIG_POWER, v))
+	_speed_spin = _spin(box, "Base Dig Speed (hits/s)", 0.1, 100, 0.1, _main._base.dig_hits_per_second)
+	_speed_spin.value_changed.connect(func(v: float) -> void: _main.debug_set_base_stat(StatIds.DIG_HITS_PER_SECOND, v))
 
 	var time_row := HBoxContainer.new()
 	box.add_child(time_row)
@@ -91,6 +95,23 @@ func _build() -> void:
 		b.text = "Time x%d" % int(scale)
 		b.pressed.connect(func() -> void: Engine.time_scale = scale)
 		time_row.add_child(b)
+
+	var save_row := HBoxContainer.new()
+	box.add_child(save_row)
+	var save_now := Button.new()
+	save_now.text = "Save now"
+	save_now.pressed.connect(func() -> void: SaveManager.save_game())
+	save_row.add_child(save_now)
+	var reset := Button.new()
+	reset.text = "Reset save"
+	reset.pressed.connect(_reset_save)
+	save_row.add_child(reset)
+
+
+func _reset_save() -> void:
+	SaveManager.delete_save()
+	Engine.time_scale = 1.0
+	get_tree().reload_current_scene()
 
 
 func _spin(parent: Control, caption: String, min_v: float, max_v: float, step: float, value: float) -> SpinBox:

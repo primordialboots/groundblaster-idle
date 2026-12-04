@@ -5,16 +5,21 @@ Design documents live in [`docs/`](docs/) and are the source of truth.
 
 ## Status
 
-Milestone 1 (shaft prototype): the miner digs automatically, breaks Dirt,
-Copper Ore and Iron Ore blocks, collects Gold, Copper and Iron, and depth
-increases. Placeholder art only. No saving yet (planned for the start of Milestone 2).
+- Milestone 1 (shaft prototype): the miner digs automatically, breaks Dirt,
+  Copper Ore and Iron Ore blocks, collects Gold, Copper and Iron, and depth increases.
+- Milestone 2 (mining progression): Dig Power and Dig Speed upgrades with
+  data-driven costs, an Upgrades panel (**U**), and saving (autosave every 30 s,
+  on purchase and on quit). Placeholder art only.
+
+Saves live in Godot's `user://save.json` (with a `.bak` of the previous save).
 
 ## Running
 
 1. Open the folder in Godot 4.7.x (Project Manager > Import > `project.godot`).
 2. Press F5. The main scene is `scenes/main/Main.tscn`.
-3. Press **F3** for the debug panel (debug builds only): add resources, set depth,
-   change Dig Power / Dig Speed, and speed up time.
+3. Press **U** for upgrades and **F3** for the debug panel (debug builds only):
+   add resources, set depth, change base Dig Power / Dig Speed, speed up time,
+   save now or reset the save.
 
 ## Tests
 
@@ -37,10 +42,13 @@ Both exit with code 0 on success.
 
 | Path | Contents |
 | --- | --- |
-| `autoload/` | `EventBus` (global events), `GameState` (current run state) |
+| `autoload/` | `EventBus` (global events), `GameState` (current run state), `SaveManager` (save/load/autosave) |
 | `scripts/data/` | Resource classes for content: blocks, layers, loot, resources, base stats |
 | `scripts/mining/` | Pure mining rules: `MiningService`, `MiningRun`, `BlockSelector`, `BlockState` |
-| `scripts/stats/`, `scripts/economy/`, `scripts/state/`, `scripts/util/` | Miner stats, wallet, run state, seeded RNG |
+| `scripts/stats/` | Miner stats, stat modifiers and the single stat formula (`StatCalculator`) |
+| `scripts/progression/` | `UpgradeService`: purchase validation and upgrade modifiers |
+| `scripts/save/` | Versioned save schema, migrations and file I/O |
+| `scripts/economy/`, `scripts/state/`, `scripts/util/` | Wallet, run state, seeded RNG |
 | `scenes/` | Presentation only: main, shaft, miner, effects, HUD, debug panel |
 | `resources/` | `.tres` content: tune values here, not in code |
 | `tests/` | Headless logic tests and the soak test |
@@ -51,5 +59,7 @@ present what the simulation decided (TECHNICAL_DESIGN §5.1).
 ## Conventions
 
 - Dig Speed is expressed as **hits per second** (`dig_hits_per_second`).
+- Stat order: `(base + flat) * (1 + sum of %) * product of multipliers` (TECHNICAL_DESIGN §5.3).
+- Upgrade cost per line: `round(base_amount * growth ^ (level - start_level))`, set in `resources/upgrades/*.tres`.
 - Pixel-art world space is 640x360, shown at an integer x3 scale; UI is at native 1920x1080.
 - Content ids (`id` fields) are stable string ids and match the `.tres` file name.

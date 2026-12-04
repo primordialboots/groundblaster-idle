@@ -47,3 +47,10 @@ func spend(costs: Dictionary) -> bool:
 
 func get_all() -> Dictionary:
 	return _balances.duplicate()
+
+
+## Replaces all balances (used by save loading). Negative amounts become 0.
+func load_balances(balances: Dictionary) -> void:
+	_balances.clear()
+	for resource_id in balances:
+		_balances[StringName(resource_id)] = maxi(int(balances[resource_id]), 0)
