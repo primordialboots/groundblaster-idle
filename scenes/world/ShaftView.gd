@@ -36,6 +36,8 @@ var _alcove := Rect2()
 var _block_views: Array[BlockView] = []
 var _scroll_offset: float = 0.0
 var _scroll_tween: Tween
+## Lane shown as chosen on the route signs; redraw when it changes.
+var _shown_choice: int = -2
 
 
 func setup(sim: RunSimulation) -> void:
@@ -55,6 +57,15 @@ func setup(sim: RunSimulation) -> void:
 	_refresh_blocks()
 	if sim.mode == RunSimulation.Mode.COMBAT and sim.encounter != null:
 		_on_encounter_started(sim.encounter)
+
+
+func _process(_delta: float) -> void:
+	if _sim == null or is_inf(_run.junction_stop()):
+		return
+	var choice := _sim.navigator.upcoming_choice(_sim.state.depth)
+	if choice != _shown_choice:
+		_shown_choice = choice
+		queue_redraw()
 
 
 func _miner_center_x() -> float:
@@ -237,17 +248,64 @@ func _draw() -> void:
 		for c in cols:
 			_draw_wall_tile(Vector2(left - (c + 1) * tile_size, y), wall, base_row + row, -c - 1)
 			_draw_wall_tile(Vector2(right + c * tile_size, y), wall, base_row + row, c + 1)
+	_draw_route(left, right, offset, backdrop, wall)
 	# Side tunnel for the current enemy.
 	if _alcove.size != Vector2.ZERO:
 		draw_rect(_alcove, backdrop)
 		draw_rect(Rect2(_alcove.position.x, _alcove.position.y - 1, _alcove.size.x, 1), wall.darkened(0.5))
-	# Shaft edge lines.
-	draw_rect(Rect2(left - 1, 0, 1, VIEW_SIZE.y), wall.darkened(0.5))
+	# Shaft edge lines, tinted with the section's Trait colour.
+	var route_trait := _sim.navigator.current_trait() if _sim != null else null
+	var edge := route_trait.color.darkened(0.35) if route_trait != null else wall.darkened(0.5)
+	var edge_bottom := _junction_y(offset) if _junction_y(offset) >= 0 else VIEW_SIZE.y
+	draw_rect(Rect2(left - 1, 0, 1, edge_bottom), edge)
 	if _alcove.size == Vector2.ZERO:
-		draw_rect(Rect2(right, 0, 1, VIEW_SIZE.y), wall.darkened(0.5))
+		draw_rect(Rect2(right, 0, 1, edge_bottom), edge)
 	else:
-		draw_rect(Rect2(right, 0, 1, _alcove.position.y), wall.darkened(0.5))
-		draw_rect(Rect2(right, _alcove.end.y, 1, VIEW_SIZE.y - _alcove.end.y), wall.darkened(0.5))
+		draw_rect(Rect2(right, 0, 1, _alcove.position.y), edge)
+		draw_rect(Rect2(right, _alcove.end.y, 1, edge_bottom - _alcove.end.y), edge)
+
+
+## Y of the Junction row (the first row past the queued blocks), or -1
+## when no Junction is in view.
+func _junction_y(offset: int) -> int:
+	if _run == null or is_inf(_run.junction_stop()):
+		return -1
+	var rows := (1 if _run.current_block != null else 0) + _run.upcoming.size()
+	var y := floor_y + rows * tile_size + offset
+	return y if y < VIEW_SIZE.y else -1
+
+
+## Tunnel Map in the side view (GAME_DESIGN §6): unknown rock below the
+## Junction, a small chamber at it, openings to the reachable lanes and a
+## route sign per option in its Trait colour. The chosen one is outlined.
+func _draw_route(left: int, right: int, offset: int, backdrop: Color, wall: Color) -> void:
+	var y := _junction_y(offset)
+	if y < 0 or _sim == null:
+		return
+	var base_row := _run.state.blocks_broken
+	var rows_below := int(ceil(float(VIEW_SIZE.y - y) / tile_size)) + 1
+	for r in rows_below:
+		for c in shaft_width_tiles:
+			_draw_wall_tile(Vector2(left + c * tile_size, y + r * tile_size), wall, base_row + 1000 + r, c)
+	var lane := _sim.state.route.lane
+	for o in _sim.navigator.junction_options(_sim.state.depth):
+		var t: RouteTraitData = o["trait"]
+		var step: int = int(o["lane"]) - lane
+		var color := t.color if t != null else Color(0.7, 0.7, 0.7)
+		var sign_pos: Vector2
+		if step == 0:
+			draw_rect(Rect2(left, y, right - left, tile_size), backdrop)
+			sign_pos = Vector2((left + right) / 2.0 - 4, y + tile_size + 2)
+		else:
+			var opening := Rect2(left - tile_size * 2, y, tile_size * 2, tile_size) if step < 0 else Rect2(right, y, tile_size * 2, tile_size)
+			draw_rect(opening, backdrop)
+			draw_rect(Rect2(left, y, right - left, tile_size), backdrop)
+			sign_pos = Vector2(opening.position.x + (2 if step < 0 else opening.size.x - 10), y - 10)
+		var plaque := Rect2(sign_pos, Vector2(8, 8))
+		if bool(o["chosen"]):
+			draw_rect(plaque.grow(1), Color(0.95, 0.95, 1.0))
+		draw_rect(plaque, color.darkened(0.55))
+		draw_rect(plaque.grow(-2), color)
 
 
 func _draw_wall_tile(pos: Vector2, base: Color, world_row: int, col: int) -> void:

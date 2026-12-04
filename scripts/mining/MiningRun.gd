@@ -44,6 +44,10 @@ var _hit_timer: float = 0.0
 var _queue_depth: float = 0.0
 ## The queue fills only up to this Junction (INF = no Junction ahead).
 var _junction_stop: float = INF
+## Blocks still to break sideways after a lane change (give no depth).
+var side_blocks_left: int = 0
+## Side blocks not yet put in the queue.
+var _side_unqueued: int = 0
 
 
 func _init(p_state: MineState, p_stats: MinerStats, p_selector: BlockSelector, p_rng: Rng, p_lookahead: int = DEFAULT_LOOKAHEAD, p_navigator: TunnelNavigator = null) -> void:
@@ -82,6 +86,7 @@ func hit_progress() -> float:
 func set_depth(new_depth: float) -> void:
 	state.depth = minf(new_depth, depth_cap)
 	_hit_timer = 0.0
+	side_blocks_left = 0
 	_rebuild_queue()
 
 
@@ -92,9 +97,33 @@ func rebuild_queue() -> void:
 
 
 ## After the lane choice at a Junction: fill the queue for the new section.
-func continue_after_junction() -> void:
+## `side_blocks` are dug sideways first (lane change, no depth).
+func continue_after_junction(side_blocks: int = 0) -> void:
 	waiting_at_junction = false
+	side_blocks_left = maxi(side_blocks, 0)
 	_rebuild_queue()
+
+
+## The Junction the queue stops at (INF = none ahead).
+func junction_stop() -> float:
+	return _junction_stop
+
+
+## Expected seconds until the miner reaches the next Junction at the
+## current stats (INF when there is none ahead). Used for the choice bar.
+func seconds_to_junction() -> float:
+	if is_inf(_junction_stop) or current_block == null:
+		return INF
+	var hits := MiningService.hits_to_break(current_block.health, stats)
+	var mult := selector.health_multiplier(_pick_depth(state.depth))
+	var route_trait := _trait_at(_pick_depth(state.depth))
+	if route_trait != null:
+		mult *= route_trait.block_health_mult
+	for data in upcoming:
+		hits += MiningService.hits_to_break(data.max_health * mult, stats)
+	if hits < 0:
+		return INF
+	return maxf(hits * stats.seconds_per_hit() - _hit_timer, 0.0)
 
 
 func is_at_cap() -> bool:
@@ -122,7 +151,10 @@ func _do_hit() -> void:
 	for resource_id in result.drops:
 		state.wallet.add(resource_id, int(result.drops[resource_id]))
 	state.blocks_broken += 1
-	state.depth = minf(state.depth + block.data.depth_value, depth_cap)
+	if side_blocks_left > 0:
+		side_blocks_left -= 1
+	else:
+		state.depth = minf(state.depth + block.data.depth_value, depth_cap)
 	state.current_layer = selector.layer_for_depth(_pick_depth(state.depth))
 	block_broken.emit(block.data, result.drops)
 	_advance_queue()
@@ -133,9 +165,10 @@ func _rebuild_queue() -> void:
 	waiting_at_junction = false
 	state.current_layer = selector.layer_for_depth(_pick_depth(state.depth))
 	_junction_stop = navigator.next_junction_depth(state.depth) if navigator != null else INF
+	_side_unqueued = side_blocks_left
 	var first := selector.pick_block(_pick_depth(state.depth), rng, _trait_at(_pick_depth(state.depth)))
 	current_block = _make_state(first) if first != null else null
-	_queue_depth = state.depth + (first.depth_value if first != null else 0.0)
+	_queue_depth = state.depth + _queued_depth_value(first)
 	_fill_queue()
 	queue_changed.emit()
 
@@ -169,6 +202,17 @@ func _make_state(data: BlockData) -> BlockState:
 	return BlockState.new(data, mult)
 
 
+## Depth a newly queued block will add: 0 for the sideways blocks of a
+## lane change.
+func _queued_depth_value(data: BlockData) -> float:
+	if data == null:
+		return 0.0
+	if _side_unqueued > 0:
+		_side_unqueued -= 1
+		return 0.0
+	return data.depth_value
+
+
 func _trait_at(depth: float) -> RouteTraitData:
 	return navigator.trait_at(depth) if navigator != null else null
 
@@ -181,4 +225,4 @@ func _fill_queue() -> void:
 		if next == null:
 			return
 		upcoming.append(next)
-		_queue_depth += next.depth_value
+		_queue_depth += _queued_depth_value(next)

@@ -123,6 +123,29 @@ func upcoming_choice(depth: float) -> int:
 	return RouteChooser.choose(_map, row, route.lane, route.policy, lookahead_rows)
 
 
+## The choices at the next Junction below `depth`: one entry per reachable
+## lane, left to right: { lane, trait, chosen }.
+func junction_options(depth: float) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if _map == null:
+		return result
+	var junction := depth if is_junction(depth) else next_junction_depth(depth)
+	if is_inf(junction):
+		return result
+	var row := _layer.row_for_depth(junction)
+	var chosen := upcoming_choice(depth)
+	for lane in options():
+		result.append({"lane": lane, "trait": _map.trait_at(row, lane), "chosen": lane == chosen})
+	return result
+
+
+## Blocks to dig sideways when moving from one lane to another.
+func lane_change_cost(from_lane: int, to_lane: int) -> int:
+	if from_lane == to_lane or _layer == null:
+		return 0
+	return maxi(_layer.lane_change_blocks, 0)
+
+
 ## Takes the Junction at `depth`. Returns { from, to, row, trait }.
 func resolve_junction(depth: float) -> Dictionary:
 	var route := state.route

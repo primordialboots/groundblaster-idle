@@ -459,6 +459,14 @@ runs out there, `RunSimulation` enters JUNCTION, takes the planned lane
 or the Route Preference's lane, and resumes. Save version 3 adds
 `route` (v2 saves migrate to an empty route: a fresh pass and world seed).
 
+Built in Milestone 4c: `MiningRun.seconds_to_junction()` (hits left in
+the queue at current stats) drives `RunSimulation.choice_open()` (10 s
+window); `choose_lane()` plans the lane. A lane change queues
+`LayerData.lane_change_blocks` (2) sideways blocks that give no depth.
+`JunctionBar` (HUD, arrow keys or buttons) and `ShaftView._draw_route`
+(chamber, openings, Trait-coloured route signs, section-tinted shaft
+edges) only read the simulation.
+
 Map seed = FNV-1a hash(world seed, layer id, pass number), stable across
 engine versions. Save the unlocked
 biomes, the current biome and pass number, and the route taken; never
