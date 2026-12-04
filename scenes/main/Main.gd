@@ -12,7 +12,8 @@ const PIXEL_SCALE := 3
 @export var combat_balance: CombatBalanceData
 @export var xp_curve: XpCurveData
 @export var depth_scaling: DepthScalingData
-@export var pickaxe_look: PickaxeLookData
+@export var pickaxe_look: ToolLookData
+@export var weapon_look: ToolLookData
 
 @onready var _world: Node2D = $World
 @onready var _shaft: ShaftView = $World/Shaft
@@ -42,7 +43,9 @@ func _ready() -> void:
 	_world.scale = Vector2.ONE * PIXEL_SCALE
 	_shaft.setup(sim)
 	_shaft.miner.pickaxe_look = pickaxe_look
-	_shaft.miner.pickaxe_tier = _pickaxe_tier()
+	_shaft.miner.pickaxe_tier = _tool_tier(pickaxe_look)
+	_shaft.miner.weapon_look = weapon_look
+	_shaft.miner.weapon_tier = _tool_tier(weapon_look)
 	_shaft.drops_shown.connect(_on_drops_shown)
 	_shaft.text_shown.connect(_on_text_shown)
 	_hud.setup(resource_types, GameState.mine)
@@ -126,25 +129,26 @@ func _on_upgrade_purchased(upgrade: UpgradeData, _new_level: int) -> void:
 	var text := "%s %s -> %s" % [StatIds.display_name(stat), StatIds.format_value(stat, before), StatIds.format_value(stat, after)]
 	if rate_before > 0.0 and rate_after > rate_before * 1.005:
 		text += "\nMining +%d%%" % roundi((rate_after / rate_before - 1.0) * 100.0)
-	var tier := _pickaxe_tier()
+	var tier := _tool_tier(pickaxe_look)
 	if tier != _shaft.miner.pickaxe_tier:
 		_shaft.miner.pickaxe_tier = tier
-		if pickaxe_look != null:
-			text += "\nNew pickaxe: %s!" % pickaxe_look.tier_name(tier)
+		text += "\nNew pickaxe: %s!" % pickaxe_look.tier_name(tier)
+	var weapon_tier := _tool_tier(weapon_look)
+	if weapon_tier != _shaft.miner.weapon_tier:
+		_shaft.miner.weapon_tier = weapon_tier
+		text += "\nNew weapon: %s!" % weapon_look.tier_name(weapon_tier)
 	var miner_pos := _shaft.get_global_transform_with_canvas() * (_shaft.miner.position + Vector2(0, -40))
 	_hud.show_text(miner_pos, text)
 	_update_badge()
 	SaveManager.save_game()
 
 
-## Visual pickaxe tier: milestone jumps of the pickaxe upgrade (GAME_DESIGN §10).
-func _pickaxe_tier() -> int:
-	if pickaxe_look == null:
+## Visual tier of a tool (pickaxe or weapon) from its upgrade level
+## (GAME_DESIGN §10). Loot replaces this in Milestone 5.
+func _tool_tier(look: ToolLookData) -> int:
+	if look == null:
 		return 0
-	var u := upgrade_service.get_upgrade(pickaxe_look.upgrade_id)
-	if u == null:
-		return 0
-	return pickaxe_look.clamp_tier(u.milestone_count(upgrade_service.get_level(u.id)))
+	return look.tier_for_level(upgrade_service.get_level(look.upgrade_id))
 
 
 ## Expected dig damage per second: the "+X%" after a purchase compares this.

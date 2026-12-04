@@ -422,9 +422,12 @@ Built in Milestone 4a (tempo):
     `modifiers_for_level(level) -> Array[StatModifier]`.
 -   `UpgradeCostData.end_level`: a cost line can stop at a level, so
     early levels cost Surface resources and later ones Stone.
--   `PickaxeLookData` (`resources/balance/pickaxe_look.tres`): look per
-    tier; tier = milestone jumps of Improved Pickaxe Head until gear
-    exists (M5).
+-   `ToolLookData` (`resources/balance/pickaxe_look.tres`,
+    `weapon_look.tres`): look per tier of the pickaxe (digging) and the
+    weapon (fighting); tier = upgrade level / `levels_per_tier` until
+    gear exists (M5). Weapon Forging (+15% Damage per level; Roots,
+    Iron, then Silver) is the first combat upgrade; the miner swaps to
+    the blade during fights.
 -   `PaceMeter`: metres per minute over a sliding window (HUD, soak).
     The soak test prints seconds per metre per 10 m band and fails when
     a band inside the authored layers is under 1 or over 15 s/m.

@@ -156,8 +156,25 @@ func test_pace_meter() -> void:
 
 
 func test_pickaxe_look_tiers() -> void:
-	var look: PickaxeLookData = load("res://resources/balance/pickaxe_look.tres")
+	var look: ToolLookData = load("res://resources/balance/pickaxe_look.tres")
 	assert_true(look.max_tier() >= 4, "at least five looks")
 	assert_eq(look.tier_names.size(), look.head_colors.size(), "a name per look")
 	assert_eq(look.clamp_tier(99), look.max_tier())
 	assert_true(look.head_color(0) != look.head_color(1), "tiers look different")
+	assert_eq(look.tier_for_level(9), 0)
+	assert_eq(look.tier_for_level(10), 1)
+	var weapon: ToolLookData = load("res://resources/balance/weapon_look.tres")
+	assert_eq(weapon.upgrade_id, &"weapon_forging")
+	assert_eq(weapon.tier_for_level(5), 1)
+	assert_eq(weapon.tier_names.size(), weapon.head_colors.size())
+
+
+func test_weapon_forging_makes_the_boss_easier() -> void:
+	var u: UpgradeData = load("res://resources/upgrades/weapon_forging.tres")
+	var boss: BossData = load("res://resources/bosses/burrowing_golem.tres")
+	var balance: CombatBalanceData = load("res://resources/balance/combat_balance.tres")
+	var base: MinerBaseStatsData = load("res://resources/balance/miner_base_stats.tres")
+	var weak := MinerStats.from_base(base)
+	var strong := MinerStats.from_base(base, u.modifiers_for_level(5))
+	assert_near(strong.damage / weak.damage, pow(1.15, 5), 0.0001)
+	assert_true(CombatService.estimate_difficulty(strong, strong.max_life, boss, balance) <= CombatService.estimate_difficulty(weak, weak.max_life, boss, balance), "stronger blade never makes the boss harder")

@@ -19,7 +19,7 @@ resource = ExtResource("5_roots")
 base_amount = 3.0
 growth = 1.25
 start_level = 1
-end_level = 8
+end_level = 6
 
 [sub_resource type="Resource" id="Resource_qocp3"]
 script = ExtResource("1_qvlvq")
@@ -27,14 +27,14 @@ resource = ExtResource("3_babn8")
 base_amount = 3.0
 growth = 1.25
 start_level = 2
-end_level = 8
+end_level = 6
 
 [sub_resource type="Resource" id="Cost_stone"]
 script = ExtResource("1_qvlvq")
 resource = ExtResource("6_stone")
 base_amount = 10.0
 growth = 1.3
-start_level = 8
+start_level = 6
 
 [resource]
 script = ExtResource("4_saxef")
