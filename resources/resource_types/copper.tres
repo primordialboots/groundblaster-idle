@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="ResourceTypeData" format=3]
 
 [ext_resource type="Script" path="res://scripts/data/ResourceTypeData.gd" id="1_rt"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/copper.png" id="2_icon"]
 
 [resource]
 script = ExtResource("1_rt")
@@ -8,3 +9,4 @@ id = &"copper"
 display_name = "Copper Ore"
 placeholder_color = Color(0.86, 0.5, 0.24, 1)
 sort_order = 2
+icon = ExtResource("2_icon")

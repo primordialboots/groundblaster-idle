@@ -1,14 +1,18 @@
 class_name MinerView
 extends Node2D
-## Placeholder miner: a neutral silhouette with a pickaxe swing.
+## The miner: a 32x32 sprite (idle frame plus a 4-frame swing sheet) with the
+## pickaxe or weapon drawn procedurally on top, so tool tiers stay visible.
 ## The swing pose reads RunSimulation.swing_progress(), so it always matches
 ## the simulation's hit/attack timing but never drives it. Origin = feet.
 
-const BODY_COLOR := Color(0.36, 0.33, 0.30)
-const SKIN_COLOR := Color(0.78, 0.62, 0.48)
-const HELMET_COLOR := Color(0.55, 0.45, 0.22)
-const LAMP_COLOR := Color(1.0, 0.92, 0.6)
-const OUTLINE := Color(0.06, 0.05, 0.05)
+const IDLE_TEXTURE: Texture2D = preload("res://assets/sprites/miner/miner_idle.png")
+## Swing sheet, left to right: arms forward, raising, fully raised, strike.
+const SWING_TEXTURE: Texture2D = preload("res://assets/sprites/miner/miner_swing.png")
+const FRAME_SIZE := Vector2(32, 32)
+## Top-left of the 32x32 frame relative to the feet (bottom row lands on y = -1).
+const SPRITE_OFFSET := Vector2(-16, -29)
+const IDLE_FRAME := -1
+const STRIKE_FRAME := 3
 
 ## Pickaxe angles in radians: raised behind the head, and striking down.
 const RAISED_ANGLE := -2.2
@@ -33,6 +37,7 @@ var weapon_tier: int = 0:
 		queue_redraw()
 var _fighting := false
 var _angle: float = RAISED_ANGLE
+var _frame: int = IDLE_FRAME
 var _hurt: float = 0.0
 
 
@@ -48,13 +53,19 @@ func _process(delta: float) -> void:
 	if sim == null:
 		return
 	var new_angle := RESTING_ANGLE
+	var new_frame := IDLE_FRAME
 	var t := sim.swing_progress()
 	# A hit lands at t = 0 (strike pose); the pick rises over the interval.
 	match sim.mode:
 		RunSimulation.Mode.MINING:
 			new_angle = lerpf(STRIKE_ANGLE, RAISED_ANGLE, smoothstep(0.0, 0.6, t))
+			new_frame = swing_frame(t)
 		RunSimulation.Mode.COMBAT:
 			new_angle = lerpf(COMBAT_STRIKE_ANGLE, COMBAT_RAISED_ANGLE, smoothstep(0.0, 0.6, t))
+			new_frame = swing_frame(t)
+	if new_frame != _frame:
+		_frame = new_frame
+		queue_redraw()
 	var fighting := sim.mode == RunSimulation.Mode.COMBAT
 	if fighting != _fighting:
 		_fighting = fighting
@@ -70,21 +81,25 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 
+## Swing sheet frame for a swing progress t (0 = the hit just landed).
+static func swing_frame(t: float) -> int:
+	if t < 0.12:
+		return STRIKE_FRAME
+	if t < 0.3:
+		return 0
+	if t < 0.5:
+		return 1
+	return 2
+
+
 func _draw() -> void:
-	# Legs
-	draw_rect(Rect2(-4, -6, 3, 6), OUTLINE)
-	draw_rect(Rect2(1, -6, 3, 6), OUTLINE)
-	# Body
-	draw_rect(Rect2(-5, -16, 10, 11), OUTLINE)
-	draw_rect(Rect2(-4, -15, 8, 9), BODY_COLOR)
-	# Head
-	draw_rect(Rect2(-4, -23, 8, 7), OUTLINE)
-	draw_rect(Rect2(-3, -22, 6, 5), SKIN_COLOR)
-	# Helmet and lamp
-	draw_rect(Rect2(-5, -25, 10, 3), HELMET_COLOR)
-	draw_rect(Rect2(3, -24, 2, 2), LAMP_COLOR)
+	if _frame == IDLE_FRAME:
+		draw_texture(IDLE_TEXTURE, SPRITE_OFFSET)
+	else:
+		var region := Rect2(Vector2(_frame * FRAME_SIZE.x, 0), FRAME_SIZE)
+		draw_texture_rect_region(SWING_TEXTURE, Rect2(SPRITE_OFFSET, FRAME_SIZE), region)
 	# Pickaxe: pivot at the shoulder.
-	var shoulder := Vector2(2, -13)
+	var shoulder := Vector2(2, -14)
 	var dir := Vector2.RIGHT.rotated(_angle)
 	var tip := shoulder + dir * 13.0
 	if _fighting and weapon_look != null:
