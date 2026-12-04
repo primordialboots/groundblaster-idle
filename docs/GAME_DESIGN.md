@@ -205,8 +205,8 @@ turn the miner into a speed demon and route choices stop mattering.
 Approved approach (4 December 2026):
 
 -   **Several ground types per layer.** Each layer has a set of ground
-    blocks of increasing toughness (example for Surface: Loose Soil,
-    Dirt, Packed Clay, Rootbound Earth). The block mix shifts with depth
+    blocks of increasing toughness (Surface: Loose Soil, Packed Clay,
+    Rootbound Earth; Stone Depths: Soft Stone, Hard Rock, Veined Stone). The block mix shifts with depth
     inside the layer: mostly soft ground at the top, mostly hard ground
     near the Boss Gate. Each new layer starts with a clearly tougher
     set.
@@ -381,18 +381,30 @@ at least one resource found nowhere else, and later upgrades cost
 resources from several biomes. A strong miner breaks old ground in one
 hit (§5), so farming an earlier biome is fast and satisfying.
 
-Examples (names are proposals):
+Biome order and resources (Tim's art and resource brief, 4 December
+2026; see ART_DIRECTION.md for blocks, drops and looks):
 
   -----------------------------------------------------------------------
-  Biome (level)  Theme               Exclusive resources
-  -------------- ------------------- ------------------------------------
-  Surface        Soil and roots      Copper, Iron (small amounts)
+  Level  Biome              Exclusive resources      Main purpose
+  ------ ------------------ ------------------------ --------------------
+  1      Surface (Rootsoil) Roots, Copper Ore, Iron  Early and recurring
+                            Ore                      basic upgrades
 
-  Stone Depths   Dark stone caverns  A new ore (proposal: Silver)
+  2      Stone Depths       Stone, Silver Ore        Stronger equipment,
+         (Grey Stone)                                deeper mining
 
-  Deep Caverns   Old tunnels         To be decided per biome
-  and deeper                         
+  3      Flooded Galleries  Aquamarine               Lantern and map
+                                                     visibility
+
+  4      Fungal Hollow      Fungal Matter, Glow      Utility and special
+                            Spores                   passives
+
+  5+     Deeper biomes      To be decided            ---
   -----------------------------------------------------------------------
+
+Levels 3 and 4 need their own boss and enemies and come after Milestone
+4 (decided 4 December 2026). Flooded Galleries has one rule: passing
+a Deep Water block applies Soaked (-20% Dig Speed for 5 s).
 
 Every resource needs a clear use before it enters the game (§7).
 
@@ -862,7 +874,9 @@ animation and resumes correctly after victory.
 -   Junction choice bar, Map panel and Route Preference.
 -   Lantern upgrade as look-ahead range.
 -   Biomes as levels: biome select on the Map, "Stay in this biome",
-    a new map per pass, and Stone Depths' own exclusive ore.
+    a new map per pass, and the Surface and Stone Depths blocks and
+    resources from ART_DIRECTION.md (Roots, Copper Ore, Iron Ore, Stone,
+    Silver Ore).
 -   Ground types per layer, shifting block mix and depth scaling.
 -   Pickaxe look changes every 10 Improved Pickaxe Head levels.
 -   Save/load of the map seed and route taken (with save migration).
@@ -913,7 +927,9 @@ locked boss gate.
 ### Milestone 8 --- Content and polish
 
 -   Additional layers, enemies, bosses and items.
--   Biomes for the deeper layers, biome rules, extra Traits.
+-   Flooded Galleries and Fungal Hollow as biome levels 3 and 4, with
+    bosses, enemies and their resources; then deeper biomes, biome
+    rules, extra Traits.
 -   Art and sound pass.
 -   Balance testing.
 -   Accessibility and UI scaling.
