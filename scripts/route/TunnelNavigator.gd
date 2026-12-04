@@ -35,20 +35,27 @@ func sync(layer: LayerData) -> void:
 		return
 	var route := state.route
 	if route.layer_id != layer.id or route.pass_number <= 0:
-		route.layer_id = layer.id
-		route.pass_number = int(route.passes.get(layer.id, 0)) + 1
-		route.passes[layer.id] = route.pass_number
-		route.lane = _middle_lane(layer)
-		route.taken.clear()
-		route.planned_lane = -1
-		_build(layer)
-		var row := layer.row_for_depth(state.depth)
-		while route.taken.size() <= row:
-			route.taken.append(route.lane)
-		pass_started.emit(layer, route.pass_number)
+		start_pass(layer)
 	elif _layer != layer or _map == null:
 		route.lane = clampi(route.lane, 0, maxi(layer.lane_count, 1) - 1)
 		_build(layer)
+
+
+## Starts a new pass through `layer` with a freshly seeded map (also when
+## the miner is already in that layer: a repeat pass from its top).
+func start_pass(layer: LayerData) -> void:
+	var route := state.route
+	route.layer_id = layer.id
+	route.pass_number = int(route.passes.get(layer.id, 0)) + 1
+	route.passes[layer.id] = route.pass_number
+	route.lane = _middle_lane(layer)
+	route.taken.clear()
+	route.planned_lane = -1
+	_build(layer)
+	var row := layer.row_for_depth(state.depth)
+	while route.taken.size() <= row:
+		route.taken.append(route.lane)
+	pass_started.emit(layer, route.pass_number)
 
 
 func current_map() -> LayerMap:

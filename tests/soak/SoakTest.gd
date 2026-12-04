@@ -36,8 +36,11 @@ var _boss_attempts: int = 0
 ## Pace measurement (GAME_DESIGN §5): simulated seconds spent per 10 m band,
 ## not counting time parked at a boss gate.
 var _band_seconds: Dictionary = {}  # band start (m) -> seconds
-var _gate_seconds: float = 0.0
 var _junctions: int = 0
+var _band_metres: Dictionary = {}  # band -> metres dug in it
+var _last_depth: float = 0.0
+var _deepest: float = 0.0
+var _passes_by_reason: Dictionary = {}
 var _trait_counts: Dictionary = {}  # trait id -> sections entered
 
 
@@ -53,6 +56,9 @@ func _ready() -> void:
 		_junctions += 1
 		if t != null:
 			_trait_counts[t.id] = int(_trait_counts.get(t.id, 0)) + 1)
+	_main.sim.pass_started.connect(func(_l: LayerData, _n: int, r: RunSimulation.PassReason) -> void:
+		var key: String = RunSimulation.PassReason.keys()[r]
+		_passes_by_reason[key] = int(_passes_by_reason.get(key, 0)) + 1)
 	_start_power = _main.stats.dig_power
 	_start_speed = _main.stats.dig_hits_per_second
 	Engine.time_scale = time_scale
@@ -65,12 +71,20 @@ func _process(delta: float) -> void:
 		_baseline_nodes = nodes
 	_max_nodes = maxi(_max_nodes, nodes)
 	_buy_timer += delta
-	var run_sim: RunSimulation = _main.sim
-	if run_sim.at_gate():
-		_gate_seconds += delta
-	else:
-		var band := int(floor(GameState.mine.depth / 10.0)) * 10
+	# Pace per 10 m band: seconds spent there over metres dug there, so
+	# repeat passes through a biome average out.
+	# Only new ground counts: farming an old biome with a strong miner is
+	# meant to be fast (GAME_DESIGN §6).
+	var depth := GameState.mine.depth
+	var band := int(floor(depth / 10.0)) * 10
+	var new_ground := depth >= _deepest - 0.001
+	_deepest = maxf(_deepest, depth)
+	if new_ground:
 		_band_seconds[band] = float(_band_seconds.get(band, 0.0)) + delta
+	if depth > _last_depth and new_ground:
+		var dug_band := int(floor(_last_depth / 10.0)) * 10
+		_band_metres[dug_band] = float(_band_metres.get(dug_band, 0.0)) + (depth - _last_depth)
+	_last_depth = depth
 	if _buy_timer >= 60.0:
 		_buy_timer = 0.0
 		_buy_all()
@@ -86,6 +100,8 @@ func _process(delta: float) -> void:
 func _on_encounter_ended(_e: CombatEncounter, victory: bool, drops: Dictionary) -> void:
 	if victory:
 		_wins += 1
+		if _e.is_boss():
+			print("SOAK beat %s at %.0f s (pass %d)" % [_e.enemy.display_name, _elapsed, GameState.mine.route.pass_number])
 	else:
 		_losses += 1
 	for id in drops:
@@ -103,9 +119,14 @@ func _print_pace() -> void:
 	bands.sort()
 	var parts: Array[String] = []
 	for band in bands:
-		parts.append("%d-%dm %.1f" % [band, band + 9, float(_band_seconds[band]) / 10.0])
+		if float(_band_metres.get(band, 0.0)) <= 0.0:
+			continue
+		parts.append("%d-%dm %.1f" % [band, band + 9, _per_metre(band)])
 	print("SOAK pace (s per metre per 10 m band, fights included): " + ", ".join(parts))
-	print("SOAK time parked at a boss gate: %.0f s" % _gate_seconds)
+	print("SOAK passes started by reason %s" % str(_passes_by_reason))
+	var sim: RunSimulation = _main.sim
+	if sim.gate_boss() != null:
+		print("SOAK next boss %s: %s" % [sim.gate_boss().display_name, CombatService.DIFFICULTY_NAMES[sim.boss_difficulty()]])
 	print("SOAK route: %d Junctions, sections entered by Trait %s, passes %s" % [_junctions, str(_trait_counts), str(GameState.mine.route.passes)])
 
 
@@ -150,13 +171,13 @@ func _finish() -> void:
 		failures.append("boss never defeated (%d attempts)" % _boss_attempts)
 	if mine.level <= 1:
 		failures.append("never levelled up (boss XP)")
-	if mine.depth <= 100.0:
+	if mine.max_depth <= 100.0:
 		failures.append("never got past the first gate")
 	# Tempo guard (GAME_DESIGN §5): inside the authored layers (0-199 m) no
 	# 10 m band may fly by or crawl. Past them there is no content yet.
 	for band in _band_seconds:
-		if int(band) < 200 and int(band) + 10 <= int(mine.max_depth):
-			var per_m := float(_band_seconds[band]) / 10.0
+		if int(band) < 200 and float(_band_metres.get(band, 0.0)) >= 10.0:
+			var per_m := _per_metre(band)
 			if per_m < 1.0 or per_m > 15.0:
 				failures.append("pace %.1f s/m at %d m is outside 1-15 s/m" % [per_m, band])
 	if _junctions < 3:
@@ -189,3 +210,9 @@ func _finish() -> void:
 		printerr("SOAK FAIL: " + f)
 	print("SOAK " + ("PASSED" if failures.is_empty() else "FAILED"))
 	get_tree().quit(0 if failures.is_empty() else 1)
+
+
+## Seconds per metre in a 10 m band (time there / metres dug there).
+func _per_metre(band: int) -> float:
+	var metres := float(_band_metres.get(band, 0.0))
+	return float(_band_seconds.get(band, 0.0)) / metres if metres > 0.0 else 0.0

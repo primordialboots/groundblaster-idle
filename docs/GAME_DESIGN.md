@@ -411,6 +411,14 @@ Levels 3 and 4 need their own boss and enemies and come after Milestone
 4 (decided 4 December 2026). Flooded Galleries has one rule: passing
 a Deep Water block applies Soaked (-20% Dig Speed for 5 s).
 
+Status (4 December 2026, Milestone 4e): Surface and Stone Depths play as
+levels. Stone Depths ends at 200 m with the Stone Warden (placeholder
+name and look). The player decides at the bottom through the "Stay in
+this biome" switch on the Map; there is no separate prompt. After the
+deepest biome the miner starts a new pass until Flooded Galleries exists.
+Silver Ore is also used by Improved Pickaxe Head (from level 10) and the
+Sharpening Station (from level 8).
+
 Every resource needs a clear use before it enters the game (§7).
 
 ### Route Preference

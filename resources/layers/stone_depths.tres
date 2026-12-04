@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://resources/blocks/hard_rock.tres" id="b_hard_rock"]
 [ext_resource type="Resource" path="res://resources/blocks/veined_stone.tres" id="b_veined_stone"]
 [ext_resource type="Resource" path="res://resources/blocks/silver_deposit.tres" id="b_silver_deposit"]
+[ext_resource type="Resource" path="res://resources/bosses/stone_warden.tres" id="boss_warden"]
 [ext_resource type="Script" path="res://scripts/data/RouteTraitData.gd" id="t_script"]
 [ext_resource type="Resource" path="res://resources/traits/calm_passage.tres" id="t_calm"]
 [ext_resource type="Resource" path="res://resources/traits/rich_vein.tres" id="t_rich"]
@@ -23,5 +24,6 @@ block_weights_bottom = Array[float]([20.0, 45.0, 23.0, 12.0])
 allowed_traits = Array[ExtResource("t_script")]([ExtResource("t_calm"), ExtResource("t_rich"), ExtResource("t_unstable")])
 trait_weights = Array[float]([3.0, 2.0, 1.5])
 encounter_interval_blocks = 0
+boss = ExtResource("boss_warden")
 wall_color = Color(0.14, 0.15, 0.22, 1)
 backdrop_color = Color(0.04, 0.04, 0.08, 1)

@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/data/UpgradeData.gd" id="4_saxef"]
 [ext_resource type="Resource" path="res://resources/resource_types/roots.tres" id="5_roots"]
 [ext_resource type="Resource" path="res://resources/resource_types/stone.tres" id="6_stone"]
+[ext_resource type="Resource" path="res://resources/resource_types/silver.tres" id="7_silver"]
 
 [sub_resource type="Resource" id="Resource_w0nj7"]
 script = ExtResource("1_qvlvq")
@@ -36,6 +37,13 @@ base_amount = 10.0
 growth = 1.3
 start_level = 6
 
+[sub_resource type="Resource" id="Cost_silver"]
+script = ExtResource("1_qvlvq")
+resource = ExtResource("7_silver")
+base_amount = 5.0
+growth = 1.3
+start_level = 10
+
 [resource]
 script = ExtResource("4_saxef")
 id = &"pickaxe_head"
@@ -44,5 +52,5 @@ description = "A heavier, harder pickaxe head. Each level: +15% Dig Power. Every
 effect_per_level = 0.15
 effect_compounds = true
 milestone_every = 10
-costs = Array[ExtResource("1_qvlvq")]([SubResource("Resource_w0nj7"), SubResource("Cost_roots"), SubResource("Resource_qocp3"), SubResource("Cost_stone")])
+costs = Array[ExtResource("1_qvlvq")]([SubResource("Resource_w0nj7"), SubResource("Cost_roots"), SubResource("Resource_qocp3"), SubResource("Cost_stone"), SubResource("Cost_silver")])
 max_level = 50

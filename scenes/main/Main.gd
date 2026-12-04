@@ -61,6 +61,8 @@ func _ready() -> void:
 	sim.xp_gained.connect(_on_xp_gained)
 	sim.boss_defeated.connect(_on_boss_defeated)
 	sim.junction_passed.connect(_on_junction_passed)
+	sim.pass_started.connect(_on_pass_started)
+	_map_panel.travelled.connect(func() -> void: SaveManager.save_game())
 	_upgrades_panel.setup(upgrade_service, _base, stats, resource_types)
 	EventBus.resource_changed.connect(_on_resource_changed)
 	_update_badge()
@@ -144,6 +146,25 @@ func _on_junction_passed(_row: int, from_lane: int, to_lane: int, route_trait: R
 		text += "\n%s" % route_trait.display_name
 	var miner_pos := _shaft.get_global_transform_with_canvas() * (_shaft.miner.position + Vector2(0, -40))
 	_hud.show_text(miner_pos, text, route_trait.color if route_trait != null else UiStyle.ACCENT)
+
+
+func _on_pass_started(layer: LayerData, pass_number: int, reason: RunSimulation.PassReason) -> void:
+	var text := ""
+	match reason:
+		RunSimulation.PassReason.GATE_CLOSED:
+			var boss_name := layer.boss.display_name if layer.boss != null else "boss"
+			text = "Boss Gate closed: %s\nNew pass through %s" % [boss_name, layer.display_name]
+		RunSimulation.PassReason.STAYED:
+			text = "Staying in %s\nPass %d" % [layer.display_name, pass_number]
+		RunSimulation.PassReason.LAST_BIOME:
+			text = "No deeper biome yet\nNew pass through %s" % layer.display_name
+		RunSimulation.PassReason.TRAVELLED:
+			text = "Travelled to %s\nPass %d" % [layer.display_name, pass_number]
+		_:
+			text = "Entered %s" % layer.display_name
+	var miner_pos := _shaft.get_global_transform_with_canvas() * (_shaft.miner.position + Vector2(0, -40))
+	_hud.show_text(miner_pos, text)
+	SaveManager.save_game()
 
 
 func _on_upgrade_purchased(upgrade: UpgradeData, _new_level: int) -> void:

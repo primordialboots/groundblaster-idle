@@ -11,6 +11,9 @@ const AVOID_SCORE := -1000.0
 ## Trait ids, most wanted first.
 var trait_order: Array[StringName] = DEFAULT_ORDER.duplicate()
 var avoid_unstable: bool = false
+## At the bottom of a biome whose boss is beaten, start a new pass through
+## the same biome instead of going on to the next (GAME_DESIGN §6).
+var stay_in_biome: bool = false
 
 
 ## Higher is better. Unlisted Traits score 0.
@@ -29,6 +32,7 @@ func to_dict() -> Dictionary:
 	return {
 		"order": trait_order.map(func(id: StringName) -> String: return String(id)),
 		"avoid_unstable": avoid_unstable,
+		"stay_in_biome": stay_in_biome,
 	}
 
 
@@ -47,4 +51,5 @@ static func from_dict(data: Variant, known_trait_ids: Array) -> RoutePolicy:
 		if not ids.is_empty():
 			policy.trait_order = ids
 	policy.avoid_unstable = bool(data.get("avoid_unstable", false))
+	policy.stay_in_biome = bool(data.get("stay_in_biome", false))
 	return policy

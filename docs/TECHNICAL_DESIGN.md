@@ -474,7 +474,22 @@ nav button) draws the grid, lit rows, route taken and the next choice;
 clicking the next row plans the lane; it also edits the Route Preference
 (cycle the first Trait, Avoid Unstable Tunnels).
 
-Map seed = FNV-1a hash(world seed, layer id, pass number), stable across
+Built in Milestone 4e (biomes as levels): `RunSimulation.pass_cap()`
+sets `MiningRun.depth_cap` to the biome's bottom when its gate is
+closed, "Stay in this biome" (`RoutePolicy.stay_in_biome`, saved in the
+route policy) is on, or no deeper biome exists; otherwise INF and the
+miner digs on into the next biome. At the cap `MiningRun` stops
+(`at_bottom()`), and `RunSimulation` starts a new pass from the biome's
+top (`TunnelNavigator.start_pass`, a fresh seeded map). `pass_started`
+carries a `PassReason` (ENTERED, GATE_CLOSED, STAYED, TRAVELLED,
+LAST_BIOME). `unlocked_layers()`, `travel_to(layer)` (Map panel biome
+buttons). The boss can be challenged anywhere in its biome once its gate
+has been reached (`max_depth`). Saves past the deepest unlocked biome
+land at its bottom and start a new pass. Stone Depths has its boss, the
+Stone Warden (gate at 200 m). The soak test measures pace on new ground
+only (repeat passes are meant to be fast).
+
+
 engine versions. Save the unlocked
 biomes, the current biome and pass number, and the route taken; never
 the whole map. Travelling to another biome sets the depth to that

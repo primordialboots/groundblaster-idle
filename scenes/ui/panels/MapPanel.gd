@@ -4,6 +4,11 @@ extends PanelContainer
 ## the route taken, and the rows the Lantern lights. Clicking a lit section
 ## in the next row plans that lane. Reads the simulation; plans go through
 ## RunSimulation.choose_lane(). Does not pause mining.
+## It also lists the biomes (GAME_DESIGN §6 "Biomes as levels"): travel to
+## any unlocked biome, and the "Stay in this biome" switch.
+
+## The player travelled to a biome (Main saves).
+signal travelled
 
 const CELL := Vector2(170, 64)
 const GAP := 8.0
@@ -13,6 +18,9 @@ var _title: Label
 var _grid: Control
 var _policy_label: Label
 var _avoid_button: Button
+var _stay_button: Button
+## Layer -> travel Button.
+var _biome_buttons: Dictionary = {}
 var _open := false
 
 
@@ -22,8 +30,8 @@ func setup(sim: RunSimulation) -> void:
 	set_anchors_preset(Control.PRESET_CENTER)
 	offset_left = -320
 	offset_right = 320
-	offset_top = -300
-	offset_bottom = 300
+	offset_top = -350
+	offset_bottom = 350
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
 	grow_vertical = Control.GROW_DIRECTION_BOTH
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -63,6 +71,28 @@ func setup(sim: RunSimulation) -> void:
 	_avoid_button.pressed.connect(func() -> void:
 		_sim.state.route.policy.avoid_unstable = not _sim.state.route.policy.avoid_unstable)
 	row.add_child(_avoid_button)
+	_stay_button = Button.new()
+	_stay_button.focus_mode = Control.FOCUS_NONE
+	_stay_button.tooltip_text = "On: at the bottom of a biome whose boss is beaten, start a new pass here instead of going deeper."
+	_stay_button.pressed.connect(func() -> void:
+		var policy := _sim.state.route.policy
+		policy.stay_in_biome = not policy.stay_in_biome
+		_sim.on_policy_changed())
+	row.add_child(_stay_button)
+	box.add_child(HSeparator.new())
+	box.add_child(UiStyle.label("BIOMES (travel to the top of an unlocked biome)", 18, UiStyle.TEXT_DIM))
+	var biomes := HBoxContainer.new()
+	biomes.add_theme_constant_override("separation", 10)
+	box.add_child(biomes)
+	for layer in _sim.selector.layers:
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(190, 0)
+		b.pressed.connect(func() -> void:
+			if _sim.travel_to(layer):
+				travelled.emit())
+		biomes.add_child(b)
+		_biome_buttons[layer] = b
 	visible = false
 
 
@@ -96,6 +126,8 @@ func _process(_delta: float) -> void:
 		names.append(String(id).capitalize())
 	_policy_label.text = "Order: " + ", ".join(names)
 	_avoid_button.text = "Avoid Unstable Tunnels: %s" % ("On" if policy.avoid_unstable else "Off")
+	_stay_button.text = "Stay in this biome: %s" % ("On" if policy.stay_in_biome else "Off")
+	_update_biomes()
 	_grid.queue_redraw()
 
 
@@ -168,3 +200,22 @@ func _rotate_order() -> void:
 	var order := _sim.state.route.policy.trait_order
 	if order.size() > 1:
 		order.append(order.pop_front())
+
+
+func _update_biomes() -> void:
+	var unlocked := _sim.unlocked_layers()
+	var previous: LayerData = null
+	for layer in _sim.selector.layers:
+		var b: Button = _biome_buttons[layer]
+		var here := layer == _sim.state.current_layer
+		if not layer in unlocked:
+			var gate_boss := previous.boss.display_name if previous != null and previous.boss != null else "the boss"
+			b.text = "%s\n(beat %s)" % [layer.display_name, gate_boss]
+			b.disabled = true
+		elif here:
+			b.text = "%s\nNew pass here" % layer.display_name
+			b.disabled = not _sim.can_travel()
+		else:
+			b.text = "%s\nTravel" % layer.display_name
+			b.disabled = not _sim.can_travel()
+		previous = layer

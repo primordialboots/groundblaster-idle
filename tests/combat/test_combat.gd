@@ -220,20 +220,26 @@ func test_regular_defeat_recovers_and_retries_without_losses() -> void:
 	assert_near(sim.state.miner_life, 100.0, 0.001, "life refilled after recovery")
 
 
-func test_gate_caps_depth_and_farming_continues() -> void:
+func test_closed_gate_starts_new_pass_in_same_biome() -> void:
 	var sim := _sim(_layers(null, 0, _boss(10.0, 1.0)), _stats())
+	var reasons: Array = []
+	sim.pass_started.connect(func(l: LayerData, _n: int, r: RunSimulation.PassReason) -> void: reasons.append([l.id, r]))
 	sim.advance(10.0)
-	assert_near(sim.state.depth, 20.0, 0.001, "stops at the gate")
-	assert_true(sim.at_gate())
+	assert_true(sim.state.max_depth >= 20.0, "reached the gate")
+	assert_true(sim.state.depth < 20.0, "back up for a new pass")
+	assert_true(sim.at_gate(), "boss can be challenged from this biome now")
+	assert_eq(sim.state.current_layer.id, &"a", "still in the gated biome")
+	assert_true(reasons.size() >= 1)
+	assert_eq(reasons[0], [&"a", RunSimulation.PassReason.GATE_CLOSED])
+	assert_true(int(sim.state.route.passes[&"a"]) >= 2)
 	var gold := sim.state.wallet.get_amount(&"gold")
 	sim.advance(2.0)
-	assert_true(sim.state.wallet.get_amount(&"gold") > gold, "keeps farming at the gate")
-	assert_eq(sim.state.current_layer.id, &"a", "still in the gated layer")
+	assert_true(sim.state.wallet.get_amount(&"gold") > gold, "keeps farming")
 
 
 func test_boss_only_when_player_chooses_and_at_gate() -> void:
 	var sim := _sim(_layers(null, 0, _boss(10.0, 1.0)), _stats())
-	assert_false(sim.challenge_boss(), "not at the gate yet")
+	assert_false(sim.challenge_boss(), "gate not reached yet")
 	sim.advance(10.0)
 	assert_eq(sim.mode, RunSimulation.Mode.MINING, "never starts on its own")
 	assert_true(sim.challenge_boss())
@@ -276,7 +282,8 @@ func test_old_save_past_gate_is_clamped() -> void:
 	var state := MineState.new()
 	state.depth = 4000.0
 	var sim := RunSimulation.new(state, _stats(), BlockSelector.new(_layers(null, 0, _boss(10.0, 1.0))), Rng.new(1), _balance(), XpCurveData.new())
-	assert_near(sim.state.depth, 20.0, 0.001)
+	assert_true(sim.state.depth <= 20.0, "back inside the unlocked biome")
+	assert_eq(sim.state.current_layer.id, &"a")
 	assert_true(sim.at_gate())
 
 

@@ -14,6 +14,13 @@ signal boss_defeated(boss: BossData, unlocked_layer: LayerData)
 signal gate_changed
 ## The miner passed a Junction (GAME_DESIGN §6). from/to are lanes.
 signal junction_passed(row: int, from_lane: int, to_lane: int, route_trait: RouteTraitData)
+## A new pass through a biome began (travel, a closed Boss Gate, or
+## "Stay in this biome"). `reason`: PassReason.
+signal pass_started(layer: LayerData, pass_number: int, reason: PassReason)
+
+## Why a pass started (GAME_DESIGN §6 "Biomes as levels").
+## LAST_BIOME: the bottom of the deepest biome so far (no deeper content).
+enum PassReason { ENTERED, GATE_CLOSED, STAYED, TRAVELLED, LAST_BIOME }
 
 ## JUNCTION: the block queue ran out at a Junction and the run takes a lane
 ## (player plan or Route Preference) before mining continues.
@@ -36,13 +43,16 @@ var navigator: TunnelNavigator
 
 var mode: Mode = Mode.MINING
 var encounter: CombatEncounter
-## Layer whose boss currently blocks progress (null = no gate ahead).
+## First layer at or below the current one whose boss is not beaten yet
+## (null = no boss ahead). Its gate closes the way to the next biome.
 var gate_layer: LayerData
 var recovery_left: float = 0.0
 
 var _blocks_since_encounter: int = 0
 ## Regular enemy to fight again after recovering from a defeat.
 var _retry_enemy: EnemyData
+## Reason for the next pass_started (set just before a pass begins).
+var _pass_reason: PassReason = PassReason.ENTERED
 
 
 func _init(p_state: MineState, p_stats: MinerStats, p_selector: BlockSelector, p_rng: Rng, p_balance: CombatBalanceData, p_xp_curve: XpCurveData) -> void:
@@ -54,11 +64,12 @@ func _init(p_state: MineState, p_stats: MinerStats, p_selector: BlockSelector, p
 	xp_curve = p_xp_curve
 	if state.miner_life < 0.0 or state.miner_life > stats.max_life:
 		state.miner_life = stats.max_life
+	_clamp_to_unlocked()
 	_update_gate(false)
 	navigator = TunnelNavigator.new(state, selector, rng)
 	navigator.lookahead_rows = int(stats.lantern_range)
-	mining = MiningRun.new(state, stats, selector, rng, MiningRun.DEFAULT_LOOKAHEAD, navigator)
-	mining.depth_cap = _gate_cap()
+	navigator.pass_started.connect(_on_pass_started)
+	mining = MiningRun.new(state, stats, selector, rng, MiningRun.DEFAULT_LOOKAHEAD, navigator, pass_cap())
 	mining.block_broken.connect(_on_block_broken)
 
 
@@ -72,9 +83,64 @@ func advance(delta: float) -> void:
 		steps += 1
 
 
-## True when the miner stands at a boss gate it has not passed.
+## True when the miner is in the biome whose Boss Gate is closed and has
+## reached that gate at least once: the boss can be challenged from
+## anywhere in this biome (the miner keeps farming it in new passes).
 func at_gate() -> bool:
-	return gate_layer != null and mining.is_at_cap()
+	return gate_layer != null and gate_layer == state.current_layer \
+		and state.max_depth >= gate_layer.gate_depth() - 0.001
+
+
+## Biomes the player may dig in: the first one, and every biome whose
+## previous biome's boss is beaten (GAME_DESIGN §6 "Biomes as levels").
+func unlocked_layers() -> Array[LayerData]:
+	var result: Array[LayerData] = []
+	for layer in selector.layers:
+		result.append(layer)
+		if layer.boss != null and not state.is_boss_defeated(layer.boss.id):
+			break
+	return result
+
+
+func is_unlocked(layer: LayerData) -> bool:
+	return layer in unlocked_layers()
+
+
+## The biome after `layer` (null for the last one).
+func next_layer(layer: LayerData) -> LayerData:
+	var index := selector.layers.find(layer)
+	if index < 0 or index + 1 >= selector.layers.size():
+		return null
+	return selector.layers[index + 1]
+
+
+## Where the current pass ends: the biome's bottom when its gate is
+## closed, the player stays, or no deeper biome exists yet; INF when the
+## miner digs on into the next biome.
+func pass_cap() -> float:
+	var layer := state.current_layer
+	if layer == null:
+		layer = selector.layer_for_depth(state.depth)
+	if layer == null:
+		return INF
+	if layer.boss != null and not state.is_boss_defeated(layer.boss.id):
+		return layer.gate_depth()
+	if state.route.policy.stay_in_biome or next_layer(layer) == null:
+		return layer.gate_depth()
+	return INF
+
+
+func can_travel() -> bool:
+	return mode == Mode.MINING or mode == Mode.JUNCTION
+
+
+## Player decision (Map): go to the top of an unlocked biome and start a
+## new pass there. Also works for the current biome (a fresh pass).
+func travel_to(layer: LayerData) -> bool:
+	if layer == null or not can_travel() or not is_unlocked(layer):
+		return false
+	_begin_pass(layer, PassReason.TRAVELLED)
+	return true
 
 
 func gate_boss() -> BossData:
@@ -126,11 +192,21 @@ func on_stats_changed() -> void:
 	navigator.lookahead_rows = int(stats.lantern_range)
 
 
+## Call after the Route Preference changes ("Stay in this biome").
+func on_policy_changed() -> void:
+	mining.set_depth_cap(pass_cap())
+
+
 func _step(dt: float) -> void:
 	match mode:
 		Mode.MINING:
 			_regen(dt)
-			if mining.waiting_at_junction:
+			# Between hits: the bottom of this pass may move (biome entered,
+			# boss beaten, "Stay in this biome" switched).
+			mining.set_depth_cap(pass_cap())
+			if mining.at_bottom():
+				_end_pass()
+			elif mining.waiting_at_junction:
 				_set_mode(Mode.JUNCTION)
 			else:
 				mining.advance(dt)
@@ -231,8 +307,9 @@ func _on_victory() -> void:
 		state.defeated_bosses[enemy.id] = true
 		var old_gate := gate_layer
 		_update_gate(true)
+		mining.set_depth_cap(pass_cap())
 		mining.rebuild_queue()
-		boss_defeated.emit(enemy, selector.layer_for_depth(old_gate.gate_depth()) if old_gate != null else null)
+		boss_defeated.emit(enemy, next_layer(old_gate) if old_gate != null else null)
 
 
 func _on_defeat() -> void:
@@ -256,25 +333,70 @@ func _set_mode(new_mode: Mode) -> void:
 	mode_changed.emit(new_mode)
 
 
-## Finds the first layer whose boss is still undefeated; its end is the gate.
+## Finds the first layer, from the current one down, whose boss is still
+## undefeated; its end is the closed gate.
 func _update_gate(emit: bool) -> void:
+	var current := state.current_layer if state.current_layer != null else selector.layer_for_depth(state.depth)
 	var new_gate: LayerData = null
-	for layer in selector.layers:
+	var start := maxi(selector.layers.find(current), 0)
+	for i in range(start, selector.layers.size()):
+		var layer := selector.layers[i]
 		if layer.boss != null and not state.is_boss_defeated(layer.boss.id):
 			new_gate = layer
 			break
 	var changed := new_gate != gate_layer
 	gate_layer = new_gate
-	if mining != null:
-		mining.depth_cap = _gate_cap()
-	# Saves from before gates existed may be past the gate.
-	if gate_layer != null and state.depth > gate_layer.gate_depth():
-		state.depth = gate_layer.gate_depth()
-	if emit:
+	if emit and changed:
 		gate_changed.emit()
-	elif changed:
-		pass
 
 
-func _gate_cap() -> float:
-	return gate_layer.gate_depth() if gate_layer != null else INF
+## Saves from before biomes may sit in a locked biome or past the last
+## one: put the miner at the bottom of the deepest unlocked biome, where
+## the next step starts a new pass.
+func _clamp_to_unlocked() -> void:
+	var unlocked := unlocked_layers()
+	if unlocked.is_empty():
+		return
+	var layer := selector.layer_for_depth(state.depth)
+	if layer == null or not layer in unlocked:
+		layer = unlocked[unlocked.size() - 1]
+		state.depth = minf(state.depth, layer.gate_depth())
+	state.current_layer = layer
+	if state.depth > layer.gate_depth():
+		state.depth = layer.gate_depth()
+
+
+## At the bottom of a capped pass: a closed gate or "Stay in this biome"
+## sends the miner back to the top of the same biome for a new pass.
+func _end_pass() -> void:
+	var layer := state.current_layer
+	if layer == null:
+		return
+	var closed := layer.boss != null and not state.is_boss_defeated(layer.boss.id)
+	var reason := PassReason.STAYED
+	if closed:
+		reason = PassReason.GATE_CLOSED
+	elif next_layer(layer) == null:
+		reason = PassReason.LAST_BIOME
+	_begin_pass(layer, reason)
+
+
+## Moves the miner to the top of `layer` and starts a new pass there.
+func _begin_pass(layer: LayerData, reason: PassReason) -> void:
+	_pass_reason = reason
+	_blocks_since_encounter = 0
+	state.depth = float(layer.start_depth)
+	if state.current_layer != layer:
+		state.current_layer = layer  # the navigator starts the pass
+	else:
+		navigator.start_pass(layer)
+	_update_gate(true)
+	mining.depth_cap = pass_cap()
+	mining.set_depth(float(layer.start_depth))
+	_set_mode(Mode.MINING)
+
+
+func _on_pass_started(layer: LayerData, pass_number: int) -> void:
+	var reason := _pass_reason
+	_pass_reason = PassReason.ENTERED
+	pass_started.emit(layer, pass_number, reason)
