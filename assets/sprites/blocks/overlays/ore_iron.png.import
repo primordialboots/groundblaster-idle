@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bxcvyn2yenbnr"
-path="res://.godot/imported/copper_deposit.png-d108d1e74b7abbfcec6b13a95043052d.ctex"
+uid="uid://bskfmvoquu3k"
+path="res://.godot/imported/ore_iron.png-7e5c271e6797ec348c0e03f9e283285e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/blocks/surface/copper_deposit.png"
-dest_files=["res://.godot/imported/copper_deposit.png-d108d1e74b7abbfcec6b13a95043052d.ctex"]
+source_file="res://assets/sprites/blocks/overlays/ore_iron.png"
+dest_files=["res://.godot/imported/ore_iron.png-7e5c271e6797ec348c0e03f9e283285e.ctex"]
 
 [params]
 

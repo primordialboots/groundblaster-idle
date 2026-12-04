@@ -4,6 +4,9 @@ extends Node2D
 ## Pure presentation: it never changes block health or awards drops.
 
 const CRACK_COLOR := Color(0.05, 0.03, 0.02, 0.85)
+## How far an overlay may stick up into the row above. Only upwards: the row
+## below is drawn later and would cover anything that hangs down.
+const OVERLAY_OVERFLOW := 4
 
 var tile_size: int = 16
 var width_tiles: int = 3
@@ -57,6 +60,7 @@ func _draw() -> void:
 	if block.sprite != null:
 		for i in width_tiles:
 			draw_texture_rect(block.sprite, Rect2(i * tile_size, 0, tile_size, tile_size), false)
+		_draw_overlays()
 	else:
 		_draw_placeholder()
 	if monster_marked:
@@ -80,6 +84,30 @@ func _draw_placeholder() -> void:
 			var p := Vector2(rng.randi_range(2, w - 4), rng.randi_range(3, tile_size - 5))
 			draw_rect(Rect2(p, Vector2(2, 2)), block.placeholder_accent)
 			draw_rect(Rect2(p, Vector2.ONE), block.placeholder_accent.lightened(0.4))
+
+
+## Ore chunks and roots at stable random spots: one per slot across the row,
+## sometimes mirrored, sometimes poking up past the top edge.
+func _draw_overlays() -> void:
+	if block.overlays.is_empty() or block.overlays_per_row <= 0:
+		return
+	var w := width_tiles * tile_size
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(row_seed * 17 + 3)
+	var slot := float(w) / block.overlays_per_row
+	for i in block.overlays_per_row:
+		var tex: Texture2D = block.overlays[rng.randi_range(0, block.overlays.size() - 1)]
+		var size := tex.get_size()
+		var x := clampf(floorf(i * slot + rng.randf_range(0.0, slot - size.x)), 0.0, w - size.x)
+		var y_max := tile_size - size.y
+		var y := float(rng.randi_range(mini(-OVERLAY_OVERFLOW, int(y_max)), int(y_max)))
+		if rng.randf() < 0.5:
+			# Mirrored: flip around the overlay's own right edge.
+			draw_set_transform(Vector2(_shake_x + x + size.x, y), 0.0, Vector2(-1, 1))
+		else:
+			draw_set_transform(Vector2(_shake_x + x, y))
+		draw_texture(tex, Vector2.ZERO)
+	draw_set_transform(Vector2(_shake_x, 0))
 
 
 ## A dark hollow on the tunnel side with two glowing eyes.

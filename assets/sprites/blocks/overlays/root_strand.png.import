@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cj8bwlhvhg3f8"
-path="res://.godot/imported/iron_deposit.png-a3f83e0f31e1120cf28b3b51dc956140.ctex"
+uid="uid://cm3hr0s4bpcmc"
+path="res://.godot/imported/root_strand.png-3c7d85b24fce086536581d4625385d00.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/blocks/surface/iron_deposit.png"
-dest_files=["res://.godot/imported/iron_deposit.png-a3f83e0f31e1120cf28b3b51dc956140.ctex"]
+source_file="res://assets/sprites/blocks/overlays/root_strand.png"
+dest_files=["res://.godot/imported/root_strand.png-3c7d85b24fce086536581d4625385d00.ctex"]
 
 [params]
 

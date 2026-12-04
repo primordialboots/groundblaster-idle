@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bifeqj4gwtod1"
-path="res://.godot/imported/rootbound_earth.png-58d58e36f1539393c3fc28611dbe73af.ctex"
+uid="uid://calkpa2wej7uw"
+path="res://.godot/imported/ore_copper.png-1619a768f17ac20157bf2852b5c8f132.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/blocks/surface/rootbound_earth.png"
-dest_files=["res://.godot/imported/rootbound_earth.png-58d58e36f1539393c3fc28611dbe73af.ctex"]
+source_file="res://assets/sprites/blocks/overlays/ore_copper.png"
+dest_files=["res://.godot/imported/ore_copper.png-1619a768f17ac20157bf2852b5c8f132.ctex"]
 
 [params]
 
