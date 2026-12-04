@@ -15,6 +15,13 @@ var damage_fraction: float = 0.0:
 		damage_fraction = value
 		queue_redraw()
 
+## True when breaking this block will start an encounter.
+var monster_marked: bool = false:
+	set(value):
+		if value != monster_marked:
+			monster_marked = value
+			queue_redraw()
+
 var _shake: float = 0.0
 var _shake_x: int = 0
 
@@ -52,6 +59,8 @@ func _draw() -> void:
 			draw_texture_rect(block.sprite, Rect2(i * tile_size, 0, tile_size, tile_size), false)
 	else:
 		_draw_placeholder()
+	if monster_marked:
+		_draw_monster_mark()
 	_draw_cracks()
 
 
@@ -71,6 +80,17 @@ func _draw_placeholder() -> void:
 			var p := Vector2(rng.randi_range(2, w - 4), rng.randi_range(3, tile_size - 5))
 			draw_rect(Rect2(p, Vector2(2, 2)), block.placeholder_accent)
 			draw_rect(Rect2(p, Vector2.ONE), block.placeholder_accent.lightened(0.4))
+
+
+## A dark hollow on the tunnel side with two glowing eyes.
+func _draw_monster_mark() -> void:
+	var w := width_tiles * tile_size
+	var hollow := Rect2(w - 14, 3, 12, tile_size - 6)
+	draw_rect(hollow, Color(0.04, 0.03, 0.03))
+	draw_rect(Rect2(hollow.position.x - 1, hollow.position.y + 2, 1, hollow.size.y - 4), Color(0.04, 0.03, 0.03))
+	var eye := Color(1.0, 0.85, 0.3)
+	draw_rect(Rect2(hollow.position.x + 3, hollow.position.y + 4, 2, 1), eye)
+	draw_rect(Rect2(hollow.position.x + 7, hollow.position.y + 4, 2, 1), eye)
 
 
 func _draw_cracks() -> void:

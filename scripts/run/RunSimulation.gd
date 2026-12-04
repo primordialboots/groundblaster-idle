@@ -103,6 +103,16 @@ func swing_progress() -> float:
 	return 0.0
 
 
+## How many more blocks must break before the next regular encounter,
+## counting the current block as 1. -1 when the layer has no encounters.
+## Lets the shaft mark the block a monster hides behind.
+func blocks_until_encounter() -> int:
+	var layer := state.current_layer
+	if layer == null or layer.encounter_interval_blocks <= 0 or layer.enemy_pool.is_empty():
+		return -1
+	return maxi(layer.encounter_interval_blocks - _blocks_since_encounter, 1)
+
+
 ## Called after stats change (upgrades, gear) so life stays within max.
 func on_stats_changed() -> void:
 	state.miner_life = minf(state.miner_life, stats.max_life)

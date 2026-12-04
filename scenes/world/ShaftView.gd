@@ -99,6 +99,10 @@ func _refresh_blocks() -> void:
 		view.show_block(data, base_row + i)
 	if _run.current_block != null:
 		_block_views[0].damage_fraction = _run.current_block.damage_fraction()
+	# Mark the block a monster hides behind (GAME_DESIGN §8: readable ahead).
+	var marked := _sim.blocks_until_encounter() - 1 if _sim != null else -1
+	for i in _block_views.size():
+		_block_views[i].monster_marked = i == marked
 	_layout()
 	queue_redraw()
 

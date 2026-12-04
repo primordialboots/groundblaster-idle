@@ -293,3 +293,16 @@ func test_shipped_combat_content_is_valid() -> void:
 	assert_true(d != CombatService.Difficulty.DANGEROUS, "boss beatable at base stats")
 	for e in surface.enemy_pool:
 		assert_eq(CombatService.estimate_difficulty(stats, stats.max_life, e, balance), CombatService.Difficulty.EASY, "%s easy at base" % e.id)
+
+
+func test_blocks_until_encounter_predicts_the_fight() -> void:
+	var sim := _sim(_layers(_enemy(30.0, 1.0), 4), _stats())
+	assert_eq(sim.blocks_until_encounter(), 4)
+	var predicted := sim.blocks_until_encounter()
+	var broken_at_start := [0]
+	sim.encounter_started.connect(func(_e: CombatEncounter) -> void: broken_at_start[0] = sim.state.blocks_broken)
+	sim.advance(1.0)
+	assert_eq(broken_at_start[0], predicted, "fight starts after the marked block")
+	assert_eq(sim.blocks_until_encounter(), 4, "counter reset for the next one")
+	var none := _sim(_layers(null, 0), _stats())
+	assert_eq(none.blocks_until_encounter(), -1)
