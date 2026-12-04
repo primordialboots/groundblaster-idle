@@ -1,6 +1,6 @@
 # Groundblaster Idle --- Technical Design Document
 
-**Version:** 0.1\
+**Version:** 0.2 (Tunnel Map, biomes and depth scaling added)\
 **Date:** 4 December 2026\
 **Engine target:** Godot 4.x\
 **Language:** GDScript\
@@ -288,7 +288,17 @@ resolution. - `EnemyData`: static enemy stats and loot references. -
 Enemy scene: visual representation only.
 
 Use a clear state machine, for example: - MINING - ENCOUNTER_START -
-COMBAT - REWARD - BOSS_GATE - PAUSED
+COMBAT - REWARD - JUNCTION - BOSS_GATE - PAUSED
+
+JUNCTION: a mode in the run's state machine (from Milestone 3 the
+`RunSimulation` mode enum). The block queue fills only up to the next
+Junction; the run waits for a route choice (player, planned route, or
+the Route Preference after the timeout) and then continues, pausing
+mining the same way combat does. Mining does not stop while the choice
+bar is shown; the choice is needed only when the queue runs out.
+Encounter frequency comes from data (from Milestone 3
+`LayerData.encounter_interval_blocks`), so Traits such as Monster Den
+can scale it at runtime.
 
 Do not let UI animation state become the source of truth for game state.
 
@@ -372,6 +382,55 @@ These are starting examples, not final schemas. Prefer typed Resources
 over loosely structured Dictionaries when the data model stabilises. Use
 dictionaries for flexible stat maps only when validation is clear.
 
+### Tunnel Map, biomes and depth scaling (GAME_DESIGN §5, §6)
+
+New content Resources:
+
+  ------------------------------------------------------------------------
+  Resource             Main fields
+  -------------------- ---------------------------------------------------
+  `BiomeData`          `id`, `display_name`, `block_pool` +
+                       `block_weights`, `enemy_pool`, `resource_ids`,
+                       `rule_id` (empty = no rule), `wall_color`,
+                       `backdrop_color`, `background`
+
+  `RouteTraitData`     `id`, `display_name`, `icon`, `block_weight_mult`
+                       (per block tag), `block_health_mult`,
+                       `encounter_rate_mult`, `reward_mult`,
+                       `side_tunnel_chance`, `min_layer_index`
+
+  `SideTunnelData`     `id`, `length_blocks`, `content_kind` (ore_nest,
+                       chest, lone_enemy), `loot_table_id`, `enemy_id`
+
+  `DepthScalingData`   per-metre health factor, per-metre reward factor,
+                       target seconds per metre (tuning reference)
+
+  `LayerData`          adds `biomes` + `biome_weights` (main biome
+  (extended)           first), `lane_count` = 3, `segment_length_m` =
+                       25, `allowed_traits` + `trait_weights`; ground
+                       block weights may shift with depth inside the
+                       layer
+  ------------------------------------------------------------------------
+
+Runtime classes (not Resources, no scene dependencies):
+
+-   `LayerMap`: the grid of one layer; per cell a biome id, Trait id and
+    optional Side Tunnel id.
+-   `LayerMapGenerator`: `generate(layer, seed) -> LayerMap`. Rules:
+    neighbouring cells never identical, at least one Calm Passage per
+    row. Same seed, same map.
+-   `RouteState`: map seed per layer, current lane and row, route taken.
+    Lives in `MineState`.
+-   `RoutePolicy` and `RouteChooser`: the Route Preference and a pure
+    choice function `(map, position, policy, lantern_range) -> lane`.
+    No randomness, no clock; ties keep the current lane.
+-   `SegmentBlockSelector`: replaces the per-layer pick in
+    `BlockSelector` with a per-section pick (biome mix x Trait
+    multipliers x depth scaling).
+
+Map seed = hash(world seed, layer id). Save only the seed and the route
+taken, never the whole map.
+
 ### Generated item instance
 
 Store: - Unique instance ID. - Base item ID. - Rolled rarity. - Rolled
@@ -422,6 +481,7 @@ Do not make offline simulation a separate, more generous game mode.
 -   Upgrade and talent effects.
 -   Encounter progression state.
 -   Random seed / deterministic random source.
+-   Tunnel Map seeds, current route position and the Route Preference.
 
 ### Outputs
 
@@ -476,6 +536,7 @@ calculations.
 -   Upgrade levels.
 -   Talent allocations.
 -   Boss unlock/defeat state.
+-   Tunnel Map seed and route taken per layer, Route Preference.
 -   Settings.
 
 ### Migration
@@ -558,6 +619,19 @@ Test pure logic independently of scenes wherever possible.
 -   Offline cap is applied.
 -   Boss gates stop progress.
 -   Results are reproducible with a fixed seed.
+-   Offline route choices at Junctions match the active-play chooser.
+
+### Tunnel Map tests
+
+-   The same seed generates the same map; different layers differ.
+-   Generator rules hold (no identical neighbours, a Calm Passage per
+    row).
+-   The chooser is deterministic and respects Lantern range and
+    switches.
+-   Block mix per section matches biome x Trait weights.
+-   Route state survives save/load; an older save migrates to a valid
+    position.
+-   Soak test crosses several Junctions and keeps pace near the target.
 -   Offline and active formulas agree.
 
 ------------------------------------------------------------------------
