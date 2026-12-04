@@ -229,8 +229,8 @@ Do not collect dozens of enemies before the encounter system is working.
 -   Layer transition effects.
 -   Several ground types per layer with clearly increasing toughness
     (for example Loose Soil, Dirt, Packed Clay, Rootbound Earth).
--   A palette, wall tiles and background per biome (for example
-    Rootsoil, Clay Pits, Flooded Galleries, Glowcap Grotto).
+-   A palette, wall tiles and background per biome level (Surface,
+    Stone Depths, Deep Caverns and deeper).
 -   Junction openings, diagonal tunnel pieces and route signs.
 -   Trait icons (Calm Passage, Rich Vein, Monster Den, Treasure Trail,
     Unstable Tunnel) and Side Tunnel markers for the Map panel.
