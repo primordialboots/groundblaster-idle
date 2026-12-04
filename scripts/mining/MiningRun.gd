@@ -95,6 +95,8 @@ func _pick_depth(depth: float) -> float:
 func _do_hit() -> void:
 	var block := current_block
 	var result := MiningService.hit(block, stats, rng)
+	if result.broke_block:
+		result.drops = selector.scale_drops(result.drops, state.depth, rng)
 	block_hit.emit(block, result)
 	if not result.broke_block:
 		return
@@ -111,7 +113,7 @@ func _rebuild_queue() -> void:
 	upcoming.clear()
 	state.current_layer = selector.layer_for_depth(_pick_depth(state.depth))
 	var first := selector.pick_block(_pick_depth(state.depth), rng)
-	current_block = BlockState.new(first) if first != null else null
+	current_block = _make_state(first) if first != null else null
 	_queue_depth = state.depth + (first.depth_value if first != null else 0.0)
 	_fill_queue()
 	queue_changed.emit()
@@ -124,9 +126,14 @@ func _advance_queue() -> void:
 		current_block = null
 		push_error("MiningRun: no block available at depth %s" % state.depth)
 	else:
-		current_block = BlockState.new(upcoming.pop_front())
+		current_block = _make_state(upcoming.pop_front())
 		_fill_queue()
 	queue_changed.emit()
+
+
+## Runtime block at the current depth, with the depth factor on its health.
+func _make_state(data: BlockData) -> BlockState:
+	return BlockState.new(data, selector.health_multiplier(_pick_depth(state.depth)))
 
 
 func _fill_queue() -> void:

@@ -33,6 +33,10 @@ var _buy_timer: float = 0.0
 var _wins: int = 0
 var _losses: int = 0
 var _boss_attempts: int = 0
+## Pace measurement (GAME_DESIGN §5): simulated seconds spent per 10 m band,
+## not counting time parked at a boss gate.
+var _band_seconds: Dictionary = {}  # band start (m) -> seconds
+var _gate_seconds: float = 0.0
 
 
 func _ready() -> void:
@@ -55,6 +59,12 @@ func _process(delta: float) -> void:
 		_baseline_nodes = nodes
 	_max_nodes = maxi(_max_nodes, nodes)
 	_buy_timer += delta
+	var run_sim: RunSimulation = _main.sim
+	if run_sim.at_gate():
+		_gate_seconds += delta
+	else:
+		var band := int(floor(GameState.mine.depth / 10.0)) * 10
+		_band_seconds[band] = float(_band_seconds.get(band, 0.0)) + delta
 	if _buy_timer >= 60.0:
 		_buy_timer = 0.0
 		_buy_all()
@@ -80,6 +90,16 @@ func _on_block_broken(_block: BlockData, drops: Dictionary) -> void:
 	_broken_signals += 1
 	for id in drops:
 		_expected[id] = int(_expected.get(id, 0)) + int(drops[id])
+
+
+func _print_pace() -> void:
+	var bands := _band_seconds.keys()
+	bands.sort()
+	var parts: Array[String] = []
+	for band in bands:
+		parts.append("%d-%dm %.1f" % [band, band + 9, float(_band_seconds[band]) / 10.0])
+	print("SOAK pace (s per metre per 10 m band, fights included): " + ", ".join(parts))
+	print("SOAK time parked at a boss gate: %.0f s" % _gate_seconds)
 
 
 ## Buys whatever is affordable, cheapest first, and records the spend.
@@ -125,6 +145,13 @@ func _finish() -> void:
 		failures.append("never levelled up")
 	if mine.depth <= 100.0:
 		failures.append("never got past the first gate")
+	# Tempo guard (GAME_DESIGN §5): inside the authored layers (0-199 m) no
+	# 10 m band may fly by or crawl. Past them there is no content yet.
+	for band in _band_seconds:
+		if int(band) < 200 and int(band) + 10 <= int(mine.max_depth):
+			var per_m := float(_band_seconds[band]) / 10.0
+			if per_m < 1.0 or per_m > 15.0:
+				failures.append("pace %.1f s/m at %d m is outside 1-15 s/m" % [per_m, band])
 	if _purchases == 0:
 		failures.append("no upgrades bought")
 	var stats: MinerStats = _main.stats
@@ -148,6 +175,7 @@ func _finish() -> void:
 		_start_power, stats.dig_power, _start_speed, stats.dig_hits_per_second, _baseline_nodes, _max_nodes])
 	print("SOAK combat: %d won, %d lost, boss attempts %d, bosses %s, level %d, layer %s" % [
 		_wins, _losses, _boss_attempts, str(mine.defeated_bosses.keys()), mine.level, mine.current_layer.id])
+	_print_pace()
 	for f in failures:
 		printerr("SOAK FAIL: " + f)
 	print("SOAK " + ("PASSED" if failures.is_empty() else "FAILED"))

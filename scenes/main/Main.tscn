@@ -18,15 +18,22 @@
 [ext_resource type="Resource" path="res://resources/layers/stone_depths.tres" id="16_stone_depths"]
 [ext_resource type="Resource" path="res://resources/balance/combat_balance.tres" id="17_combat_balance"]
 [ext_resource type="Resource" path="res://resources/balance/xp_curve.tres" id="18_xp_curve"]
+[ext_resource type="Resource" path="res://resources/resource_types/roots.tres" id="19_roots"]
+[ext_resource type="Resource" path="res://resources/resource_types/stone.tres" id="20_stone"]
+[ext_resource type="Resource" path="res://resources/resource_types/silver.tres" id="21_silver"]
+[ext_resource type="Resource" path="res://resources/balance/depth_scaling.tres" id="22_depth_scaling"]
+[ext_resource type="Resource" path="res://resources/balance/pickaxe_look.tres" id="23_pickaxe_look"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
 layers = Array[ExtResource("2_layer_script")]([ExtResource("3_surface"), ExtResource("16_stone_depths")])
-resource_types = Array[ExtResource("4_rt_script")]([ExtResource("5_gold"), ExtResource("6_copper"), ExtResource("7_iron")])
+resource_types = Array[ExtResource("4_rt_script")]([ExtResource("5_gold"), ExtResource("19_roots"), ExtResource("6_copper"), ExtResource("7_iron"), ExtResource("20_stone"), ExtResource("21_silver")])
 base_stats = ExtResource("8_stats")
 upgrades = Array[ExtResource("12_upgrade_script")]([ExtResource("13_pickaxe"), ExtResource("14_sharpening")])
 combat_balance = ExtResource("17_combat_balance")
 xp_curve = ExtResource("18_xp_curve")
+depth_scaling = ExtResource("22_depth_scaling")
+pickaxe_look = ExtResource("23_pickaxe_look")
 
 [node name="Background" type="CanvasLayer" parent="."]
 layer = -1

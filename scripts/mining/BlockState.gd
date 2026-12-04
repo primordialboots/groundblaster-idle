@@ -4,11 +4,14 @@ extends RefCounted
 
 var data: BlockData
 var health: float
+## Health when untouched: the data's max_health times the depth factor.
+var max_health: float
 
 
-func _init(block_data: BlockData) -> void:
+func _init(block_data: BlockData, health_multiplier: float = 1.0) -> void:
 	data = block_data
-	health = block_data.max_health
+	max_health = block_data.max_health * maxf(health_multiplier, 0.0)
+	health = max_health
 
 
 func is_broken() -> bool:
@@ -17,6 +20,6 @@ func is_broken() -> bool:
 
 ## 0 = untouched, 1 = broken.
 func damage_fraction() -> float:
-	if data.max_health <= 0.0:
+	if max_health <= 0.0:
 		return 1.0
-	return clampf(1.0 - health / data.max_health, 0.0, 1.0)
+	return clampf(1.0 - health / max_health, 0.0, 1.0)

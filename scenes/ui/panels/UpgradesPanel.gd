@@ -165,7 +165,9 @@ func _refresh() -> void:
 			effect.text = "%s %s (max)" % [StatIds.display_name(stat), StatIds.format_value(stat, now)]
 		else:
 			var next := _service.preview_stats(_base_stats, u.id).get_stat(stat)
-			effect.text = "%s %s  ->  %s" % [StatIds.display_name(stat), StatIds.format_value(stat, now), StatIds.format_value(stat, next)]
+			var gain := "  (+%d%%)" % roundi((next / now - 1.0) * 100.0) if now > 0.0 and next > now else ""
+			var jump := "  Big jump!" if u.next_is_milestone(level) else ""
+			effect.text = "%s %s  ->  %s%s%s" % [StatIds.display_name(stat), StatIds.format_value(stat, now), StatIds.format_value(stat, next), gain, jump]
 		_fill_costs(row["costs"], u.id, status)
 		var buy: Button = row["buy"]
 		match status:

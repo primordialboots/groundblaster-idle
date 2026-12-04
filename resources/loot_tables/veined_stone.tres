@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="LootTableData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/LootEntryData.gd" id="1_le"]
+[ext_resource type="Script" path="res://scripts/data/LootTableData.gd" id="2_lt"]
+[ext_resource type="Resource" path="res://resources/resource_types/stone.tres" id="3_stone"]
+[ext_resource type="Resource" path="res://resources/resource_types/silver.tres" id="4_silver"]
+[ext_resource type="Resource" path="res://resources/resource_types/gold.tres" id="5_gold"]
+
+[sub_resource type="Resource" id="Entry_0"]
+script = ExtResource("1_le")
+resource = ExtResource("3_stone")
+
+[sub_resource type="Resource" id="Entry_1"]
+script = ExtResource("1_le")
+resource = ExtResource("4_silver")
+chance = 0.15
+
+[sub_resource type="Resource" id="Entry_2"]
+script = ExtResource("1_le")
+resource = ExtResource("5_gold")
+min_quantity = 2
+max_quantity = 3
+
+[resource]
+script = ExtResource("2_lt")
+id = &"veined_stone"
+entries = Array[ExtResource("1_le")]([SubResource("Entry_0"), SubResource("Entry_1"), SubResource("Entry_2")])

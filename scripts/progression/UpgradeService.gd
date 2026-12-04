@@ -66,20 +66,16 @@ func any_affordable() -> bool:
 	return false
 
 
-## All upgrade modifiers at their current levels.
-func collect_modifiers() -> Array[StatModifier]:
+## All upgrade modifiers at their current levels. `extra_level_id` counts
+## that upgrade one level higher (for previews).
+func collect_modifiers(extra_level_id: StringName = &"") -> Array[StatModifier]:
 	var result: Array[StatModifier] = []
 	for u in upgrades:
-		var level := get_level(u.id)
-		if level > 0:
-			result.append(u.modifier_for_level(level))
+		var level := get_level(u.id) + (1 if u.id == extra_level_id else 0)
+		result.append_array(u.modifiers_for_level(level))
 	return result
 
 
 ## Final stat values if `id` had one more level, for "5 -> 6" previews.
 func preview_stats(base: MinerBaseStatsData, id: StringName) -> MinerStats:
-	var mods := collect_modifiers()
-	var u := get_upgrade(id)
-	if u != null:
-		mods.append(u.modifier_for_level(1))
-	return MinerStats.from_base(base, mods)
+	return MinerStats.from_base(base, collect_modifiers(id))

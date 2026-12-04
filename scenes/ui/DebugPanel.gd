@@ -47,8 +47,8 @@ func _process(_delta: float) -> void:
 		_run.state.blocks_broken,
 		block.data.id if block else &"-",
 		block.health if block else 0.0,
-		block.data.max_health if block else 0.0,
-		MiningService.expected_time_to_break(block.data, _run.stats) if block else 0.0,
+		block.max_health if block else 0.0,
+		MiningService.expected_time_to_break(block.data, _run.stats, block.max_health) if block else 0.0,
 		_run.stats.dig_power,
 		_run.stats.dig_hits_per_second,
 	]

@@ -1,9 +1,9 @@
 [gd_resource type="Resource" script_class="ResourceTypeData" format=3]
 
-[ext_resource type="Script" path="res://scripts/data/ResourceTypeData.gd" id="1_fbmba"]
+[ext_resource type="Script" path="res://scripts/data/ResourceTypeData.gd" id="1_rt"]
 
 [resource]
-script = ExtResource("1_fbmba")
+script = ExtResource("1_rt")
 id = &"gold"
 display_name = "Gold"
 placeholder_color = Color(0.95, 0.78, 0.25, 1)

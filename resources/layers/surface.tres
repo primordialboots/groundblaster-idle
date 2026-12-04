@@ -1,22 +1,25 @@
 [gd_resource type="Resource" script_class="LayerData" format=3]
 
 [ext_resource type="Script" path="res://scripts/data/BlockData.gd" id="1_0qi1c"]
-[ext_resource type="Resource" path="res://resources/blocks/dirt.tres" id="2_v7imd"]
-[ext_resource type="Resource" path="res://resources/blocks/copper_ore.tres" id="3_jxgpy"]
-[ext_resource type="Resource" path="res://resources/blocks/iron_ore.tres" id="4_0w5f0"]
 [ext_resource type="Resource" path="res://resources/bosses/burrowing_golem.tres" id="5_0w5f0"]
 [ext_resource type="Script" path="res://scripts/data/LayerData.gd" id="5_14itt"]
 [ext_resource type="Script" path="res://scripts/data/EnemyData.gd" id="6_14itt"]
 [ext_resource type="Resource" path="res://resources/enemies/cave_slime.tres" id="7_q0flp"]
+[ext_resource type="Resource" path="res://resources/blocks/loose_soil.tres" id="b_loose_soil"]
+[ext_resource type="Resource" path="res://resources/blocks/packed_clay.tres" id="b_packed_clay"]
+[ext_resource type="Resource" path="res://resources/blocks/rootbound_earth.tres" id="b_rootbound_earth"]
+[ext_resource type="Resource" path="res://resources/blocks/copper_deposit.tres" id="b_copper_deposit"]
+[ext_resource type="Resource" path="res://resources/blocks/iron_deposit.tres" id="b_iron_deposit"]
 
 [resource]
 script = ExtResource("5_14itt")
 id = &"surface"
 display_name = "Surface"
-block_pool = Array[ExtResource("1_0qi1c")]([ExtResource("2_v7imd"), ExtResource("3_jxgpy"), ExtResource("4_0w5f0")])
-block_weights = Array[float]([80.0, 15.0, 5.0])
+block_pool = Array[ExtResource("1_0qi1c")]([ExtResource("b_loose_soil"), ExtResource("b_packed_clay"), ExtResource("b_rootbound_earth"), ExtResource("b_copper_deposit"), ExtResource("b_iron_deposit")])
+block_weights = Array[float]([60.0, 20.0, 8.0, 9.0, 3.0])
+block_weights_bottom = Array[float]([15.0, 35.0, 30.0, 12.0, 8.0])
 enemy_pool = Array[ExtResource("6_14itt")]([ExtResource("7_q0flp")])
 enemy_weights = Array[float]([1.0])
 boss = ExtResource("5_0w5f0")
-wall_color = Color(0.27, 0.18, 0.12, 1)
-backdrop_color = Color(0.09, 0.065, 0.05, 1)
+wall_color = Color(0.16, 0.12, 0.11, 1)
+backdrop_color = Color(0.06, 0.05, 0.08, 1)

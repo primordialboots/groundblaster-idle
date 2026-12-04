@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BlockData" format=3]
+
+[ext_resource type="Resource" path="res://resources/loot_tables/loose_soil.tres" id="1_loot"]
+[ext_resource type="Script" path="res://scripts/data/BlockData.gd" id="2_block"]
+
+[resource]
+script = ExtResource("2_block")
+id = &"loose_soil"
+display_name = "Loose Soil"
+max_health = 14.0
+loot_table = ExtResource("1_loot")
+tags = Array[StringName]([&"ground"])
+placeholder_color = Color(0.25, 0.18, 0.14, 1)

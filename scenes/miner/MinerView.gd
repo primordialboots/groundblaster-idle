@@ -8,8 +8,6 @@ const BODY_COLOR := Color(0.36, 0.33, 0.30)
 const SKIN_COLOR := Color(0.78, 0.62, 0.48)
 const HELMET_COLOR := Color(0.55, 0.45, 0.22)
 const LAMP_COLOR := Color(1.0, 0.92, 0.6)
-const HANDLE_COLOR := Color(0.45, 0.30, 0.18)
-const PICK_COLOR := Color(0.70, 0.72, 0.75)
 const OUTLINE := Color(0.06, 0.05, 0.05)
 
 ## Pickaxe angles in radians: raised behind the head, and striking down.
@@ -21,6 +19,12 @@ const COMBAT_STRIKE_ANGLE := 0.05
 const RESTING_ANGLE := 1.2
 
 var sim: RunSimulation
+## Pickaxe look per tier; null = default look.
+var pickaxe_look: PickaxeLookData
+var pickaxe_tier: int = 0:
+	set(value):
+		pickaxe_tier = value
+		queue_redraw()
 var _angle: float = RAISED_ANGLE
 var _hurt: float = 0.0
 
@@ -72,6 +76,12 @@ func _draw() -> void:
 	var shoulder := Vector2(2, -13)
 	var dir := Vector2.RIGHT.rotated(_angle)
 	var tip := shoulder + dir * 13.0
-	draw_line(shoulder, tip, HANDLE_COLOR, 2.0)
+	var look := pickaxe_look if pickaxe_look != null else PickaxeLookData.new()
+	draw_line(shoulder, tip, look.handle_color(pickaxe_tier), 2.0)
 	var head_dir := dir.orthogonal()
-	draw_line(tip - head_dir * 5.0, tip + head_dir * 5.0, PICK_COLOR, 2.0)
+	var half := look.head_half_length(pickaxe_tier)
+	draw_line(tip - head_dir * half, tip + head_dir * half, look.head_color(pickaxe_tier), 2.0)
+	var glint := look.glint_color(pickaxe_tier)
+	if glint.a > 0.0:
+		draw_rect(Rect2((tip + head_dir * half).floor() - Vector2(1, 1), Vector2(2, 2)), glint)
+		draw_rect(Rect2((tip - head_dir * half).floor() - Vector2(1, 1), Vector2(2, 2)), glint)

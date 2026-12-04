@@ -38,8 +38,17 @@ static func roll_drops(table: LootTableData, rng: Rng) -> Dictionary:
 
 
 ## Seconds to break a block on average, for UI estimates and offline batching.
-static func expected_time_to_break(block: BlockData, stats: MinerStats) -> float:
-	var dps := stats.expected_damage_per_hit() * stats.dig_hits_per_second
-	if dps <= 0.0:
+## `health` overrides the data's max_health (e.g. a depth-scaled BlockState).
+static func expected_time_to_break(block: BlockData, stats: MinerStats, health: float = -1.0) -> float:
+	var hits := hits_to_break(block.max_health if health < 0.0 else health, stats)
+	if hits < 0:
 		return INF
-	return ceilf(block.max_health / stats.expected_damage_per_hit()) * stats.seconds_per_hit()
+	return hits * stats.seconds_per_hit()
+
+
+## Average hits needed for a block of `health` (at least 1). -1 = never.
+static func hits_to_break(health: float, stats: MinerStats) -> int:
+	var per_hit := stats.expected_damage_per_hit()
+	if per_hit <= 0.0 or stats.dig_hits_per_second <= 0.0:
+		return -1
+	return maxi(int(ceilf(health / per_hit - 0.000001)), 1)
