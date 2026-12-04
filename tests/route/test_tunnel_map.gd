@@ -266,3 +266,59 @@ func test_entering_next_layer_starts_a_pass_there() -> void:
 	assert_eq(int(state.route.passes[&"surface"]), 1)
 	assert_eq(int(state.route.passes[&"stone_depths"]), 1)
 	assert_eq(state.route.lane, 1, "new pass starts in the middle lane")
+
+
+func test_lane_change_digs_sideways_without_depth() -> void:
+	var state := MineState.new()
+	var sim := _sim(state)
+	var lane := state.route.lane
+	assert_true(sim.choose_lane(lane - 1), "plan a lane change")
+	# Mine until the Junction is taken.
+	var turned := [false]
+	sim.junction_passed.connect(func(_r: int, f: int, t: int, _tr: RouteTraitData) -> void: turned[0] = f != t)
+	while not turned[0]:
+		sim.advance(0.05)
+	assert_eq(sim.mining.side_blocks_left, 2, "two sideways blocks")
+	var depth := state.depth
+	var broken := state.blocks_broken
+	while sim.mining.side_blocks_left > 0:
+		sim.advance(0.05)
+	assert_eq(state.blocks_broken - broken, 2)
+	assert_near(state.depth, depth, 0.0001, "sideways blocks give no depth")
+	sim.advance(0.5)
+	assert_true(state.depth > depth, "then digging down again")
+
+
+func test_going_straight_costs_nothing_extra() -> void:
+	var state := MineState.new()
+	var sim := _sim(state)
+	assert_true(sim.choose_lane(state.route.lane))
+	var done := [false]
+	sim.junction_passed.connect(func(_r: int, _f: int, _t: int, _tr: RouteTraitData) -> void: done[0] = true)
+	while not done[0]:
+		sim.advance(0.05)
+	assert_eq(sim.mining.side_blocks_left, 0)
+
+
+func test_choice_window_and_countdown() -> void:
+	var state := MineState.new()
+	var layers: Array[LayerData] = [load("res://resources/layers/surface.tres"), load("res://resources/layers/stone_depths.tres")]
+	var base := MinerBaseStatsData.new()
+	base.dig_power = 5.0
+	base.crit_dig_chance = 0.0
+	var sim := RunSimulation.new(state, MinerStats.from_base(base), BlockSelector.new(layers), Rng.new(3), CombatBalanceData.new(), XpCurveData.new())
+	var first := sim.mining.seconds_to_junction()
+	assert_false(is_inf(first), "a Junction is ahead")
+	assert_false(sim.choice_open(), "far away at the start (%.1f s)" % first)
+	sim.advance(1.0)
+	assert_true(sim.mining.seconds_to_junction() < first, "counts down")
+	while not sim.choice_open():
+		sim.advance(0.5)
+	assert_true(sim.mining.seconds_to_junction() <= RunSimulation.CHOICE_WINDOW_SECONDS)
+	var options := sim.navigator.junction_options(state.depth)
+	assert_true(options.size() >= 2)
+	var chosen := 0
+	for o in options:
+		if o["chosen"]:
+			chosen += 1
+	assert_eq(chosen, 1, "exactly one option is the current choice")

@@ -22,6 +22,8 @@ extends Resource
 @export var lane_count: int = 3
 ## Metres per section; a Junction sits at the end of each section.
 @export var segment_length_m: int = 25
+## Blocks dug sideways (no depth) when the miner changes lane at a Junction.
+@export var lane_change_blocks: int = 2
 ## Traits the map generator may place, and their weights (same order).
 @export var allowed_traits: Array[RouteTraitData] = []
 @export var trait_weights: Array[float] = []

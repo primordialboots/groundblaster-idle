@@ -58,6 +58,15 @@ func setup(resource_types: Array[ResourceTypeData], mine: MineState) -> void:
 ## HUD free of extra simulation signals.
 func bind_sim(sim: RunSimulation) -> void:
 	_sim = sim
+	var bar := JunctionBar.new()
+	bar.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	bar.offset_left = -350
+	bar.offset_right = 350
+	bar.offset_top = 84
+	bar.offset_bottom = 194
+	bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	add_child(bar)
+	bar.setup(sim)
 
 
 func _process(delta: float) -> void:

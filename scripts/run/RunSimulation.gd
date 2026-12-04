@@ -153,6 +153,22 @@ func _step(dt: float) -> void:
 					_set_mode(Mode.MINING)
 
 
+## Seconds before a Junction at which the choice bar appears (GAME_DESIGN §6).
+const CHOICE_WINDOW_SECONDS := 10.0
+
+
+## True while the player can still pick a lane for the next Junction.
+func choice_open() -> bool:
+	if mode == Mode.COMBAT or mode == Mode.RECOVERING:
+		return false
+	return mining.seconds_to_junction() <= CHOICE_WINDOW_SECONDS
+
+
+## Player decision: take `lane` at the next Junction.
+func choose_lane(lane: int) -> bool:
+	return navigator.plan(lane)
+
+
 ## Takes the lane at the waiting Junction and resumes mining. Later the
 ## choice bar (4c) can hold the run here until the player chooses.
 func _take_junction() -> void:
@@ -160,7 +176,7 @@ func _take_junction() -> void:
 		_set_mode(Mode.MINING)
 		return
 	var result := navigator.resolve_junction(state.depth)
-	mining.continue_after_junction()
+	mining.continue_after_junction(navigator.lane_change_cost(int(result["from"]), int(result["to"])))
 	_set_mode(Mode.MINING)
 	junction_passed.emit(int(result["row"]), int(result["from"]), int(result["to"]), result["trait"])
 
